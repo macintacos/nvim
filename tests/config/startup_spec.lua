@@ -413,14 +413,16 @@ describe("startup", function()
   end)
 
   it("centers a file's icon and path from its repo root in the statusline, on a rounded pill", function()
-    vim.fn.mkdir(dir .. "/.git")
-    require("support.palette").write(dir)
+    -- tempname()'s basename is a bare counter, which a digit in the line could match.
+    local repo = dir .. "/pill-repo"
+    vim.fn.mkdir(repo .. "/.git", "p")
+    require("support.palette").write(repo)
     local line = "vim.api.nvim_eval_statusline(vim.o.statusline, {}).str"
     local icon = "(MiniIcons.get('file', vim.api.nvim_buf_get_name(0)))"
     ---@type { line: string, icon: string }
-    local seen = boot(dir, reporting(("{ line = %s, icon = %s }"):format(line, icon))).value
+    local seen = boot(repo, reporting(("{ line = %s, icon = %s }"):format(line, icon))).value
 
-    assert.is_nil(seen.line:find(vim.fs.basename(dir), 1, true))
+    assert.is_nil(seen.line:find(vim.fs.basename(repo), 1, true))
     local left_cap, right_cap = vim.fn.nr2char(0xE0B6), vim.fn.nr2char(0xE0B4)
     local pill = left_cap .. " " .. seen.icon .. " probe%.lua " .. right_cap
     local left, right = seen.line:match("^(.*)" .. pill .. "(.*)$")
