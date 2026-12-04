@@ -5,6 +5,11 @@ vim.pack.add({ { src = "https://github.com/nvim-mini/mini.sessions", version = "
 
 local session_name = require("helpers.sessions").name
 
+-- Rex gives each terminal a token to sign OSC 7577 resume reports with. Taken
+-- out of the environment so nothing Neovim starts can report for this pane.
+local resume_token = vim.env.OSC7577_TOKEN
+vim.env.OSC7577_TOKEN = nil
+
 -- Directories that never get a session of their own, carried over from the
 -- auto-session config this replaced. They aren't projects, so a session for
 -- them would accumulate without ever being worth restoring.
@@ -121,6 +126,14 @@ local function session_write(opts)
     return
   end
   require("mini.sessions").write(session_name(), opts)
+
+  -- Lets Rex resume Neovim here after a restart. This process is the server;
+  -- the terminal runs its parent, the TUI. nvim_ui_send rather than stderr, so
+  -- the sequence can't land inside the TUI's own output.
+  if resume_token then
+    local report = require("helpers.sessions").resume_report(cwd, vim.uv.os_getppid(), os.time(), resume_token)
+    vim.api.nvim_ui_send(report)
+  end
 end
 
 local session_augroup = vim.api.nvim_create_augroup("mini_sessions_autosave", { clear = true })

@@ -52,6 +52,7 @@ Without the wrapper, `<leader>pp` still works but simply quits (no cd, no relaun
 ## Limitations
 
 - Switching is a full Neovim restart, and only relaunches when started via the
-  wrapper.
+  wrapper. A Neovim that Rex resumes after a restart runs without it, so there
+  `<leader>pp` just quits.
 - No frecency editing here — zoxide owns the list; `cd`-ing (which the wrapper
   does) is what bumps it.
