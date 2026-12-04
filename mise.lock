@@ -46,6 +46,10 @@ url_api = "https://api.github.com/repos/JohnnyMorganz/StyLua/releases/assets/628
 version = "0.32.0"
 backend = "aqua:Kampfkarren/selene"
 specifiers = ["latest"]
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+]
 
 [tools."aqua:Kampfkarren/selene"."platforms.linux-x64"]
 checksum = "sha256:d3773393578580074386e69337d35b7acddfbaa9fc38964c07fa3e28436ade9b"
@@ -159,6 +163,7 @@ url_api = "https://api.github.com/repos/EmmyLuaLs/emmylua-analyzer-rust/releases
 version = "2.11.1"
 backend = "packslip:github.com/jdx/hk"
 specifiers = ["latest"]
+unsupported_platforms = ["macos-x64"]
 
 [tools.hk."platforms.linux-arm64"]
 checksum = "sha256:b94d3b405a9e392d0286491693fd22386d3c5be086bf4b8698df33623bfe91a9"
