@@ -18,7 +18,8 @@ conform, and nvim-lint, since those key off filetype) and records
 Overrides are stored as JSON at `stdpath("state")/ftchooser.json`
 (`~/.local/state/nvim/ftchooser.json`). A `BufReadPost` autocmd re-applies a
 remembered filetype after Neovim's built-in detection, so your choice wins next
-time you open the file.
+time you open the file. When the store can't be written, the buffer still gets
+the filetype and a warning says it won't be remembered.
 
 ## Extending
 

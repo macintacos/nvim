@@ -48,9 +48,15 @@ end
 ---@param ft string
 function M.set_filetype(buf, ft)
   vim.bo[buf].filetype = ft
+
   local key = key_for(buf)
-  if key ~= "" then
-    store.set(store.path(), key, ft)
+  if key == "" then
+    return
+  end
+
+  local file = store.path()
+  if not store.set(file, key, ft) then
+    vim.notify(("ftchooser: can't write %s, so %s won't be remembered"):format(file, ft), vim.log.levels.WARN)
   end
 end
 

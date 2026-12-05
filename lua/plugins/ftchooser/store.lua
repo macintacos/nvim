@@ -28,23 +28,39 @@ function M.load(file)
   return data
 end
 
----Overwrite `file` with `map` encoded as JSON.
+---Replace `file` with `map` encoded as JSON, creating the directory it sits in.
 ---@param file string
 ---@param map table<string, string>
+---@return boolean written
 function M.save(file, map)
-  local fd = assert(io.open(file, "w"))
-  fd:write(vim.json.encode(map))
-  fd:close()
+  -- `mkdir` raises rather than returning false when the parent cannot be written.
+  if not pcall(vim.fn.mkdir, vim.fs.dirname(file), "p") then
+    return false
+  end
+
+  -- Written beside the file and renamed over it, so a failed write leaves the last
+  -- good copy standing.
+  local tmp = file .. ".tmp"
+  local fd = io.open(tmp, "w")
+  if not fd then
+    return false
+  end
+  if not (fd:write(vim.json.encode(map)) and fd:close() and os.rename(tmp, file)) then
+    os.remove(tmp)
+    return false
+  end
+  return true
 end
 
 ---Remember `ft` for `key` in the store at `file`.
 ---@param file string
 ---@param key string
 ---@param ft string
+---@return boolean written
 function M.set(file, key, ft)
   local map = M.load(file)
   map[key] = ft
-  M.save(file, map)
+  return M.save(file, map)
 end
 
 ---Look up the remembered filetype for `key` (nil if none).
