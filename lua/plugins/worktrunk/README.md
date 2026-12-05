@@ -24,9 +24,22 @@ worktree those changes belong to is about to be removed.
 When something else removes the linked worktree Neovim is in, such as an agent,
 `git worktree remove`, or `wt remove` in another pane, Neovim `:cd`s into the repository's
 primary worktree and says so. Without this, every picker, explorer, and terminal would
-error on a working directory that no longer exists. Buffers of the removed files stay
-open. From then on, Neovim writes no session, because its layout belongs to the removed
-worktree, not the one it landed in.
+error on a working directory that no longer exists. From then on, Neovim writes no
+session, because its layout belongs to the removed worktree, not the one it landed in.
+
+The files open from the removed worktree follow Neovim there:
+
+- An unmodified file reopens from the same path in the primary worktree, in every window
+  that showed it, keeping each cursor. The branch has usually just merged, so the content
+  is normally the same.
+- An unmodified file the primary worktree lacks closes, and its windows stay open on
+  another buffer.
+- A modified file stays where it is, unsaved. The notification names it, so you can
+  `:saveas` it elsewhere or discard it.
+- Terminals, help, and other buffers that aren't files stay as they are.
+
+A window- or tab-local directory (`:lcd`, `:tcd`) inside the removed worktree moves to the
+same place in the primary worktree, or to its root when that place is missing there.
 
 A libuv file watcher on the working directory notices the removal. It runs only while the
 working directory is inside a linked worktree, and it follows every `:cd`.
