@@ -48,4 +48,38 @@ function M.map(desc, mode, lhs, rhs, opts)
   })
 end
 
+---@class helpers.mappings.BufferKey
+---@field [1] string                     Left-hand side.
+---@field [2] string|function            Right-hand side.
+---@field desc string                    Human-readable description.
+---@field icon wk.Icon|string            The key's icon in the which-key popup.
+---@field mode? string|string[]          Mode(s) the mapping applies to; defaults to `"n"`.
+
+---@class helpers.mappings.Group
+---@field [1] string                     The prefix the keys share, such as `"<localleader>"`.
+---@field group string                   The prefix's name in the which-key popup.
+---@field icon wk.Icon|string            The prefix's icon in the which-key popup.
+
+---Map `keys` in buffer `buf`, and give the prefix and every key their icons in which-key.
+---@param buf integer                    Buffer the mappings belong to.
+---@param group helpers.mappings.Group   The prefix, its name, and its icon.
+---@param keys helpers.mappings.BufferKey[]
+function M.buffer_group(buf, group, keys)
+  local spec = { { group[1], group = group.group, icon = group.icon, buffer = buf } }
+  for _, key in ipairs(keys) do
+    M.map(key.desc, key.mode or "n", key[1], key[2], { buffer = buf, silent = true })
+    spec[#spec + 1] = { key[1], mode = key.mode, icon = key.icon, buffer = buf }
+  end
+
+  -- which-key loads from a vim.schedule() queued at startup, so a callback queued
+  -- after it finds which-key ready even when a buffer opens during startup.
+  vim.schedule(function()
+    local ok, wk = pcall(require, "which-key")
+    if ok and vim.api.nvim_buf_is_valid(buf) then
+      ---@cast wk -?
+      wk.add(spec)
+    end
+  end)
+end
+
 return M
