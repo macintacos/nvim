@@ -49,9 +49,9 @@ Outside the mode colors above, use a hue only for the meanings below, and add a 
 | green | Prompt prefixes, success, added lines, the plugin-update count |
 | pink | Jump labels |
 | purple | The current tab's number, the current branch's icon in the branch picker, the indent scope line, the paste flash |
-| red | Errors, removed lines, and unmatched brackets |
+| red | Errors, removed lines, unmatched brackets, and breakpoints |
 | orange | Changed lines |
-| yellow | The cursor line number in normal mode, and scratch files |
+| yellow | The cursor line number in normal mode, scratch files, and the line the debugger stopped on |
 
 ## Signals besides color
 
@@ -61,6 +61,7 @@ Style carries meaning that color alone doesn't:
 - Bold marks the current item, such as the current tab or the filename in its label.
 - A Nerd Font glyph sits beside a label rather than replacing it.
 - Git signs differ by shape: `┃` marks an added line, `╏` a changed one, and `_` a deleted one (`plugin/gitsigns.lua`).
+- Breakpoints differ by shape, all in red: VS Code's codicons mark a plain breakpoint, a conditional one, and a log point, and a rejected one dims to the comment color. The line the debugger stopped on takes a yellow arrow and a band of yellow at 14% over `bg1`, like a mode-colored cursor line (`lua/helpers/dap.lua`).
 
 ## Feedback and motion
 

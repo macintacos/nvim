@@ -31,6 +31,8 @@
       ".tests/deps/mkdnflow.nvim",
       ".tests/deps/multicursor.nvim",
       ".tests/deps/nvim-bqf",
+      ".tests/deps/nvim-dap",
+      ".tests/deps/nvim-dap-view",
       ".tests/deps/nvim-lint",
       ".tests/deps/nvim-recorder",
       ".tests/deps/nvim-treesitter",

@@ -195,6 +195,7 @@ require("mason-lspconfig").setup({ automatic_enable = false })
 require("mason-tool-installer").setup({
   ensure_installed = {
     "bash-language-server",
+    "codelldb",
     "css-variables-language-server",
     "emmylua_ls",
     "json-lsp",

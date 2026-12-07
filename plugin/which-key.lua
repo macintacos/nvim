@@ -60,11 +60,33 @@ vim.schedule(function()
     return 2
   end
 
-  -- Resize and tab modes' keys hang off keys nobody types: under <leader>wr or
-  -- <leader>tm they would make it a prefix as well as a mapping, which
-  -- which-key settles by timing.
+  -- Resize, tab, and debug modes' keys hang off keys nobody types: under
+  -- <leader>wr, <leader>tm, or <leader>dm they would make it a prefix as well as
+  -- a mapping, which which-key settles by timing.
   local RESIZE = "<F35>"
   local TAB_MODE = "<F34>"
+  local DEBUG_MODE = "<F33>"
+
+  -- Call an nvim-dap function, loading nvim-dap on first use.
+  ---@param method string
+  ---@return fun()
+  local function dap(method)
+    return function()
+      require("helpers.dap").load()[method]()
+    end
+  end
+
+  -- Debug mode's steps. A stop can move the cursor to another tab, so each step
+  -- closes the popup for the loop to reopen there, as tab mode's steps do.
+  ---@param method string
+  ---@return fun()
+  local function debug_step(method)
+    local call = dap(method)
+    return function()
+      call()
+      require("which-key.view").hide()
+    end
+  end
 
   -- Tab mode's steps. pcall: past the ends of the tab list Vim errors, with
   -- nowhere to move and nothing left to close. The popup is a float, which stays
@@ -338,6 +360,58 @@ vim.schedule(function()
       -- snacks' zen overload requires opts, but zen() applies its defaults for nil.
       ---@diagnostic disable-next-line: missing-parameter
       { "<leader>bz", function() Snacks.zen() end, desc = "Zen Mode", icon = { icon = "󱅻", color = "purple" } },
+
+      -- Debug (nvim-dap; in a Rust buffer, <leader>dc offers rust-analyzer's debug targets)
+      { "<leader>d", group = "debug", icon = { icon = "󰃤", color = "red" } },
+      { "<leader>dc", dap("continue"), desc = "Start / Continue", icon = { icon = "", color = "green" } },
+      { "<leader>dl", dap("run_last"), desc = "Run Last Session", icon = { icon = "", color = "green" } },
+      { "<leader>db", dap("toggle_breakpoint"), desc = "Toggle Breakpoint", icon = { icon = "", color = "red" } },
+      { "<leader>dB",
+        function()
+          vim.ui.input({ prompt = "Break when: " }, function(condition)
+            if condition and condition ~= "" then
+              require("helpers.dap").load().set_breakpoint(condition)
+            end
+          end)
+        end,
+        desc = "Conditional Breakpoint", icon = { icon = "", color = "red" } },
+      { "<leader>dL",
+        function()
+          vim.ui.input({ prompt = "Log message ({expr} interpolates): " }, function(message)
+            if message and message ~= "" then
+              require("helpers.dap").load().set_breakpoint(nil, nil, message)
+            end
+          end)
+        end,
+        desc = "Log Point", icon = { icon = "", color = "red" } },
+      { "<leader>dx", dap("clear_breakpoints"), desc = "Clear Breakpoints", icon = { icon = "󰗩", color = "red" } },
+      { "<leader>di", dap("step_into"), desc = "Step Into", icon = { icon = "", color = "blue" } },
+      { "<leader>do", dap("step_over"), desc = "Step Over", icon = { icon = "", color = "blue" } },
+      { "<leader>dO", dap("step_out"), desc = "Step Out", icon = { icon = "", color = "blue" } },
+      { "<leader>dC", dap("run_to_cursor"), desc = "Run to Cursor", icon = { icon = "󰆣", color = "blue" } },
+      { "<leader>dp", dap("pause"), desc = "Pause", icon = { icon = "", color = "yellow" } },
+      { "<leader>dr", dap("restart"), desc = "Restart", icon = { icon = "", color = "orange" } },
+      { "<leader>dt", dap("terminate"), desc = "Terminate", icon = { icon = "", color = "red" } },
+      { "<leader>du", function() require("helpers.dap").view().toggle() end, desc = "Toggle Debug View", icon = { icon = "󱂩", color = "cyan" } },
+      { "<leader>de", function() require("helpers.dap").view().hover() end, mode = { "n", "x" }, desc = "Evaluate Expression", icon = { icon = "󰈈", color = "cyan" } },
+      { "<leader>dw", function() require("helpers.dap").view().add_expr() end, mode = { "n", "x" }, desc = "Watch Expression", icon = { icon = "󰡫", color = "cyan" } },
+      { "<leader>dR", function() require("helpers.dap").view().jump_to_view("repl") end, desc = "REPL", icon = { icon = "󰆍", color = "cyan" } },
+      { "<leader>dm", function() require("which-key").show({ keys = DEBUG_MODE, loop = true, delay = 0 }) end, desc = "Debug Mode", icon = { icon = "", color = "red" } },
+      { DEBUG_MODE, group = "debug mode",
+        expand = function()
+          -- wk.Spec's [1] and [2] fields type a single mapping, so a list of mappings needs the cast below.
+          return {
+            { "c", debug_step("continue"), desc = "Continue", icon = { icon = "", color = "green" } },
+            { "i", debug_step("step_into"), desc = "Step Into", icon = { icon = "", color = "blue" } },
+            { "o", debug_step("step_over"), desc = "Step Over", icon = { icon = "", color = "blue" } },
+            { "O", debug_step("step_out"), desc = "Step Out", icon = { icon = "", color = "blue" } },
+            { "k", debug_step("up"), desc = "Frame Up", icon = { icon = "󰜷", color = "blue" } },
+            { "j", debug_step("down"), desc = "Frame Down", icon = { icon = "󰜮", color = "blue" } },
+            { "p", debug_step("pause"), desc = "Pause", icon = { icon = "", color = "yellow" } },
+            { "r", debug_step("restart"), desc = "Restart", icon = { icon = "", color = "orange" } },
+            { "t", debug_step("terminate"), desc = "Terminate", icon = { icon = "", color = "red" } },
+          } --[[@as wk.Spec]]
+        end },
 
       -- Files
       { "<leader>f", group = "files", icon = { icon = "󰉋", color = "cyan" } },

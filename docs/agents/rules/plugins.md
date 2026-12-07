@@ -21,7 +21,8 @@ Load each plugin as late as it allows, because every eager plugin adds to startu
 - **Lazy:** `{ load = false }` plus a trigger that calls `vim.cmd.packadd()` on first use. The trigger is one of:
   - a `once` autocmd, as `plugin/conform.lua` loads on the first `BufWritePre`;
   - a `FileType` autocmd, as in `plugin/lsp/rust.lua`;
-  - a stub user command that deletes itself, loads the plugin, and re-runs the call, as in `plugin/grug-far.lua`.
+  - a stub user command that deletes itself, loads the plugin, and re-runs the call, as in `plugin/grug-far.lua`;
+  - a loader in `lua/helpers/` that every caller goes through, for a plugin that keymaps and other plugins both need, as `require("helpers.dap").load()` loads nvim-dap for the `<leader>d` keys and for rustaceanvim.
 
 ## Build steps
 

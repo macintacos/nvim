@@ -33,6 +33,8 @@ local plugins = {
   "mkdnflow.nvim",
   "multicursor.nvim",
   "nvim-bqf",
+  "nvim-dap",
+  "nvim-dap-view",
   "nvim-lint",
   "nvim-recorder",
   "nvim-treesitter",
