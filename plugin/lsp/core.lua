@@ -201,7 +201,6 @@ require("mason-tool-installer").setup({
     "json-lsp",
     "just-lsp",
     "ruff",
-    "rust-analyzer",
     "selene",
     "shellcheck",
     "shfmt",
