@@ -192,7 +192,7 @@
       "src": "https://github.com/mfussenegger/nvim-dap"
     },
     "nvim-dap-view": {
-      "rev": "4bf569aa73c14610aee5c00ef130394fe8d0b8e3",
+      "rev": "f06c8715ea112bd4ae0f3514fecfac8702072e28",
       "src": "https://github.com/igorlfs/nvim-dap-view"
     },
     "nvim-lint": {
