@@ -38,6 +38,51 @@ end
 ---@type string?
 local cut_line = nil
 
+-- The entry yy yanked. `line` is its buffer line, path index included, which
+-- mini.files reads as a copy once pasted; the register holds only `path`.
+---@type { path: string, line: string, is_dir: boolean }?
+local yanked = nil
+
+-- The name a copy of `name` takes: `name` while it's free, else the first free
+-- `stem (n).ext`. A copy of `foo (1).lua` counts from `foo`, not `foo (1)`.
+---@param name string
+---@param is_dir boolean
+---@param taken fun(name: string): boolean
+---@return string
+local function copy_name(name, is_dir, taken)
+  local stem, ext = name:match("^(.+)(%.[^.]+)$")
+  if is_dir or not stem then
+    stem, ext = name, ""
+  end
+  stem = (stem:gsub(" %(%d+%)$", ""))
+
+  local n, candidate = 0, name
+  while taken(candidate) do
+    n = n + 1
+    candidate = ("%s (%d)%s"):format(stem, n, ext)
+  end
+  return candidate
+end
+
+-- The line that pastes a copy of the yanked entry into `buf`, which shows
+-- `dir`. A name is taken if it's on disk, which catches gitignored entries the
+-- buffer hides, or in the buffer, which catches pastes not yet synchronized.
+---@param buf integer
+---@param dir string
+---@param entry { path: string, line: string, is_dir: boolean }
+---@return string
+local function copy_line(buf, dir, entry)
+  local listed = {}
+  for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+    listed[line:match("^/.-/.-/([^/]*)") or line:match("^[^/]*")] = true
+  end
+
+  local name = copy_name(vim.fs.basename(entry.path), entry.is_dir, function(candidate)
+    return listed[candidate] or vim.uv.fs_stat(vim.fs.joinpath(dir, candidate)) ~= nil
+  end)
+  return entry.line:match("^/.-/.-/") .. name
+end
+
 -- Ignored entry names keyed by the directory holding them.
 ---@type table<string, table<string, true>?>
 local ignored_cache = {}
@@ -319,17 +364,47 @@ vim.api.nvim_create_autocmd("User", {
       vim.api.nvim_buf_set_lines(buf, lnum - 1, lnum, false, {})
     end, { buffer = buf })
 
-    -- p: paste the previously cut entry below the cursor in any mini.files
-    -- buffer. The move is not committed until the user synchronizes
+    -- yy: yank the entry under the cursor for p to paste a copy of. The
+    -- register gets only its absolute path, so pasting outside the explorer
+    -- puts down the path rather than mini.files' raw line.
+    map("Yank entry (paste a copy with p)", "n", "yy", function()
+      local entry = files.get_fs_entry()
+      if not entry then
+        vim.notify("mini.files: no entry under cursor", vim.log.levels.WARN)
+        return
+      end
+      yanked = {
+        path = entry.path,
+        line = vim.api.nvim_get_current_line(),
+        is_dir = entry.fs_type == "directory",
+      }
+      vim.fn.setreg(vim.v.register, entry.path)
+    end, { buffer = buf })
+
+    -- p / P: paste below / above the cursor the entry cut with mm, or else a
+    -- copy of the entry yanked with yy while the register still holds its
+    -- path. Nothing touches the disk until the user synchronizes
     -- (:w / <C-s> / q), so this is safe to undo by closing without sync.
-    map("Paste cut entry", "n", "p", function()
-      if not cut_line then
+    ---@param lnum integer Line to paste below
+    local function paste(lnum)
+      local line
+      if cut_line then
+        line, cut_line = cut_line, nil
+      elseif yanked and vim.fn.getreg(vim.v.register) == yanked.path then
+        line = copy_line(buf, assert(window_path(vim.api.nvim_get_current_win())), yanked)
+      else
         vim.notify("mini.files: nothing to paste", vim.log.levels.WARN)
         return
       end
-      local lnum = vim.api.nvim_win_get_cursor(0)[1]
-      vim.api.nvim_buf_set_lines(buf, lnum, lnum, false, { cut_line })
-      cut_line = nil
+      vim.api.nvim_buf_set_lines(buf, lnum, lnum, false, { line })
+      vim.api.nvim_win_set_cursor(0, { lnum + 1, 0 })
+    end
+
+    map("Paste entry below", "n", "p", function()
+      paste(vim.api.nvim_win_get_cursor(0)[1])
+    end, { buffer = buf })
+    map("Paste entry above", "n", "P", function()
+      paste(vim.api.nvim_win_get_cursor(0)[1] - 1)
     end, { buffer = buf })
 
     -- <M-p>: toggle the preview pane on/off. Flipping the config flag
