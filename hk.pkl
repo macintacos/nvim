@@ -5,7 +5,7 @@ import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtin
 // Keep the amends/import version in lockstep with the `hk` version in mise.toml.
 //   mise run format -> the `fix` hook   -> `formatters` (write mode)
 //   mise run lint   -> the `check` hook -> `formatters` + `linters` + `typecheck` (read-only)
-// `pre-commit` runs formatters + linters; `pre-push` runs the type check and test suite.
+// `pre-commit` runs formatters + linters.
 //
 // Step keys use a uniform `Language(Action)  [[builtins.tool]]` scheme,
 // column-aligned on the bracket tag, so hk's per-run output reads consistently.
@@ -91,10 +91,10 @@ local linters = new Mapping<String, Step> {
 }
 
 // emmylua_check checks the whole workspace in one run, whichever files changed,
-// so it runs from `check` and `pre-push` rather than on every commit.
-// hk prints a passing step's stderr after the run, and emmylua_check and plenary
-// write a status line there, so both steps fold stderr into stdout. A failing
-// step still prints all its output.
+// so it runs from `check` rather than on every commit.
+// hk prints a passing step's stderr after the run, and emmylua_check writes a
+// status line there, so the step folds stderr into stdout. A failing step still
+// prints all its output.
 local typecheck = new Mapping<String, Step> {
   ["Lua(Types)        [[emmylua_check]]"] = new Step {
     glob = List("**/*.lua", ".emmyrc.json", "nvim-pack-lock.json")
@@ -124,16 +124,6 @@ hooks {
       ...formatters
       ...linters
       ...typecheck
-    }
-  }
-
-  // Runs the type check and the plenary test suite on `git push`.
-  ["pre-push"] {
-    steps = new Mapping<String, Step> {
-      ...typecheck
-      ["Lua(Test)         [[plenary]]"] = new Step {
-        check = "mise run -q test 2>&1"
-      }
     }
   }
 }

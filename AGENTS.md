@@ -49,7 +49,7 @@ The file watcher debounces ~500ms behind writes. Don't re-query codegraph immedi
 
 ## Rules for every change
 
-- Run `mise run preflight` before you call a change done. It checks formatting, runs the linters and the type check, then runs the test suite, which covers everything the pre-commit and pre-push hooks check. `mise run format` fixes formatting.
+- Run `mise run preflight` before you call a change done. It checks formatting, runs the linters and the type check, then runs the test suite. The pre-commit hook only formats and lints, so nothing else runs the type check or the tests. `mise run format` fixes formatting.
 - `mise run test tests/config/startup_spec.lua` is the fastest proof that the config still boots. It loads the whole config headless and fails on any error or warning, so run it after a change under `plugin/` or `lua/config/`.
 - Every `nvim_create_autocmd` has a comment above it saying what it does, why it exists, and when it fires. For an autocmd that lazy-loads a plugin, the comment names the plugin and its trigger.
 - Define keymaps with `require("helpers.mappings").map(desc, mode, lhs, rhs, opts)`, which takes the `desc` that which-key shows first. `require("helpers.mappings").Cmd("…")` wraps a command in `<Cmd>…<CR>`. The leader is `<Space>` and the local leader is `,`.

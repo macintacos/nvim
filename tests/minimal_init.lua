@@ -16,8 +16,8 @@ vim.fn.mkdir(vim.env.XDG_STATE_HOME, "p")
 vim.env.XDG_CACHE_HOME = vim.fn.tempname()
 vim.fn.mkdir(vim.env.XDG_CACHE_HOME, "p")
 -- Git hooks export GIT_DIR and friends, and those override cwd-based repo
--- discovery — under `pre-push` a spec's fixture repo would otherwise operate on
--- the repo being pushed. No restore: each spec runs in its own child nvim.
+-- discovery — run from a hook, a spec's fixture repo would otherwise operate on
+-- the outer repo. No restore: each spec runs in its own child nvim.
 for name in pairs(vim.fn.environ()) do
   if name:match("^GIT_") then
     vim.env[name] = nil
