@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+#MISE description="Record assets/preview.gif: Neovim in a Rex window on a hidden virtual display"
+#USAGE arg "[stage]" help="up, take, encode, or down; all four in turn when omitted"
+#
+# Rex draws a window only while nothing covers it, so the recording window sits
+# on a virtual display off the main one's bottom-right corner. Rex also draws an
+# unfocused window with a hollow cursor and no cursor shader, so a take gives
+# that window keyboard focus for its minute and a half: keep your hands off the
+# keyboard and mouse until it hands focus back. Needs Rex's Remote Control on,
+# and Screen Recording and Accessibility for the terminal this runs in.
+#
+# Neovim runs this machine's config against a throwaway clone of the repo, whose
+# last eight commits sit on a branch of their own to give changeset a diff.
+
+# shellcheck disable=SC2154 # session, block, seed and display_* come from $saved.
+set -euo pipefail
+
+assets=$(cd "$(dirname "$0")/../../assets/preview" && pwd)
+work=/private/tmp/nvim-preview
+clone=$work/nvim
+sock=$work/nvim.sock
+saved=$work/stage.env
+# The Rex session, and so the end of the title that finds its window.
+label=nvim-preview
+
+rex_app() {
+	rex -C "$(rex client ls --json | jq -r '[.clients[] | select(.info.kind == "app")][0].client_id')" "do" "$@"
+}
+
+ax() { osascript -e "tell application \"System Events\" to $1"; }
+
+frontmost() { ax 'get name of first process whose frontmost is true'; }
+
+rex_windows() { ax 'tell process "Rex" to count (windows whose subrole is "AXStandardWindow")'; }
+
+# Puts the recording window on the virtual display, checking that it landed:
+# macOS can leave a window just made where it was.
+place_window() {
+	local want="$((display_x + 80)), $((display_y + 50))" i
+	for ((i = 0; i < 10; i++)); do
+		[[ $(ax "tell process \"Rex\" to tell (first window whose name ends with \" - $label\")
+			set position to {$want}
+			set size to {1440, 900}
+			return position
+		end tell") == "$want" ]] && return
+		sleep 0.5
+	done
+	echo "preview: the window won't move onto the virtual display" >&2
+	return 1
+}
+
+# Raises the recording window and makes it the key window.
+focus_window() {
+	ax "tell process \"Rex\" to perform action \"AXRaise\" of (first window whose name ends with \" - $label\")" >/dev/null
+	ax 'set frontmost of process "Rex" to true'
+}
+
+# Gives focus back to the app, and in Rex the window, that had it.
+unfocus_window() {
+	if [[ $1 == Rex ]]; then
+		ax "tell process \"Rex\" to perform action \"AXRaise\" of (first window whose name does not end with \" - $label\" and subrole is \"AXStandardWindow\")" >/dev/null
+	fi
+	ax "set frontmost of process \"$1\" to true"
+}
+
+seed_clone() {
+	rm -rf "$clone"
+	git clone -q "$PWD" "$clone"
+	ln -s "$PWD/.tests" "$clone/.tests"
+	git -C "$clone" switch -qc agents-md
+	git -C "$clone" branch -qf main HEAD~8
+	git -C "$clone" update-ref refs/remotes/origin/main HEAD~8
+	# The scene commits through lazygit, which mustn't stop for a signing prompt.
+	git -C "$clone" config commit.gpgsign false
+	echo "seed=$(git -C "$clone" rev-parse HEAD)" >>"$saved"
+}
+
+up() {
+	mkdir -p "$work/bin" "$work/xdg"
+	: >"$saved"
+	clang -fobjc-arc -framework Foundation -framework CoreGraphics \
+		"$assets/vdisplay.m" -o "$work/bin/vdisplay"
+	swiftc -O "$assets/wincap.swift" -o "$work/bin/wincap" 2>/dev/null
+	seed_clone
+
+	"$work/bin/vdisplay" 1600 1000 >"$work/display" &
+	echo "display_pid=$!" >>"$saved"
+	until [[ -s $work/display ]]; do sleep 0.2; done
+	read -r _ display_x display_y _ <"$work/display"
+	printf 'display_x=%s\ndisplay_y=%s\n' "$display_x" "$display_y" >>"$saved"
+
+	local session block
+	session=$(rex new "$label" --cwd "$clone" --json \
+		--env "XDG_STATE_HOME=$work/xdg" \
+		--env "MISE_TRUSTED_CONFIG_PATHS=$clone" \
+		--env "NVIM_LISTEN_ADDRESS=$sock" | jq -r .session_id)
+	block=$(rex session inspect "$session" --json | jq -r '.windows[0].focused_block_id')
+	printf 'session=%s\nblock=%s\n' "$session" "$block" >>"$saved"
+
+	# A new window takes focus, and a session opens in whichever window has it,
+	# so the session waits for the window.
+	local front windows
+	front=$(frontmost)
+	windows=$(rex_windows)
+	rex_app client.window.new
+	until (($(rex_windows) > windows)); do sleep 0.1; done
+	rex_app session.select session_id="$session"
+	rex_app client.sidebar.toggle
+	place_window
+	unfocus_window "$front"
+}
+
+take() {
+	# shellcheck source=/dev/null
+	source "$saved"
+	# shellcheck source=assets/preview/scene.sh
+	source "$assets/scene.sh"
+
+	# Panes a previous take left open, such as the mise task's.
+	rex session inspect "$session" --json |
+		jq -r --arg keep "$block" '.windows[].layers[].blocks[].block_id | select(. != $keep)' |
+		xargs -r -n1 rex block close -s "$session"
+	if [[ -S $sock ]]; then
+		nvim --server "$sock" --remote-send '<C-\><C-n>:qa!<CR>' || true
+		sleep 1
+	fi
+	git -C "$clone" reset -q --hard "$seed"
+	git -C "$clone" clean -qfd
+	# The last take's commit message and reflog, which the scene's grep would find.
+	rm -rf "$clone/.git/COMMIT_EDITMSG" "$clone/.git/logs"
+	rm -rf "${work:?}/xdg" && mkdir -p "$work/xdg"
+
+	local front
+	front=$(frontmost)
+	place_window
+	focus_window
+	key ctrl+c
+	type_text 'clear'
+	key enter
+	sleep 1
+
+	"$work/bin/wincap" " - $label" "$work/take.mov" 30 >"$work/wincap.out" &
+	local recorder=$!
+	until grep -q recording "$work/wincap.out"; do sleep 0.1; done
+
+	# A subshell, so a wait that times out ends the scene, not the take.
+	local ok=0
+	(scene) || ok=$?
+
+	kill -INT "$recorder"
+	wait "$recorder"
+	unfocus_window "$front"
+	return "$ok"
+}
+
+encode() {
+	local out=${1:-$PWD/assets/preview.gif}
+
+	# The window's shape: 1440x900, rounded at Rex's 12pt radius and inset a pixel
+	# to hide the display behind the capture's antialiased edge.
+	ffmpeg -v error -y -f lavfi -i color=black:s=1440x900 -frames:v 1 \
+		-vf "format=gray,geq=lum='255*clip(12.5-hypot(max(max(12.5-X,X-1426.5),0),max(max(12.5-Y,Y-886.5),0)),0,1)'" \
+		"$work/shape.png"
+
+	# A backdrop with the window's soft drop shadow on it.
+	ffmpeg -v error -y -i "$work/shape.png" -frames:v 1 -filter_complex '
+    [0:v]pad=1536:996:48:58:black,boxblur=22:2[blur];
+    color=black:s=1536x996,format=rgba[ink];
+    [ink][blur]alphamerge,colorchannelmixer=aa=0.6[shadow];
+    color=0x1c1d26:s=1536x996[bg];
+    [bg][shadow]overlay' "$work/backdrop.png"
+
+	# The backdrop where the capture's square corners stick out past the shape.
+	ffmpeg -v error -y -i "$work/backdrop.png" -i "$work/shape.png" -frames:v 1 -filter_complex '
+    [0:v]crop=1440:900:48:48,format=rgba[cut];
+    [1:v]negate[outside];
+    [cut][outside]alphamerge' "$work/corners.png"
+
+	# Halves the 2x capture and frames it.
+	ffmpeg -v error -y -i "$work/take.mov" \
+		-loop 1 -framerate 20 -i "$work/backdrop.png" \
+		-loop 1 -framerate 20 -i "$work/corners.png" \
+		-filter_complex '
+    [0:v]fps=20,scale=1440:900:flags=area[win];
+    [1:v][win]overlay=48:48:shortest=1[framed];
+    [framed][2:v]overlay=48:48:shortest=1,split[a][b];
+    [a]palettegen=stats_mode=diff[p];
+    [b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle' \
+		"$out"
+}
+
+down() {
+	# shellcheck source=/dev/null
+	source "$saved"
+	# Its own close button: client.window.close closes whichever window has focus.
+	ax "tell process \"Rex\" to click (first button whose subrole is \"AXCloseButton\") of (first window whose name ends with \" - $label\")" >/dev/null || true
+	rex kill "$session" >/dev/null 2>&1 || true
+	kill "$display_pid" 2>/dev/null || true
+}
+
+case ${1:-all} in
+up | take | encode | down) "$@" ;;
+all)
+	up
+	trap down EXIT
+	take
+	encode
+	;;
+*)
+	echo "usage: mise run preview [up|take|encode|down]" >&2
+	exit 2
+	;;
+esac
