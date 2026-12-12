@@ -12,8 +12,9 @@ HK_MISE = 1
 "aqua:Kampfkarren/selene"   = "latest"
 # Type check (config in .emmyrc.json); no registry entry, so the release asset.
 "github:EmmyLuaLs/emmylua-analyzer-rust" = { version = "latest", matching = "emmylua_check" }
-# The release this config targets: the type check reads its runtime, and the
-# specs run in it, rather than whatever `nvim` Homebrew last upgraded to.
+# The release line this config targets, which the type check and specs run in.
+# Keep in step with the neovim pin in the dotfiles'
+# managed/dot_config/mise/config.toml.tmpl, which installs the editor.
 neovim = "0.12"
 
 # hk evaluates hk.pkl through pkl, so both are required. pkl also powers the
