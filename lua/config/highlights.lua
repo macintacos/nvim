@@ -13,7 +13,7 @@ end
 -- Query matches in mini.pick: solid blocks in the list and the preview.
 --
 -- The list marks matches at extmark priority 200 and the current row at 201,
--- so the row's colours win over the match's on that row. `reverse` is a flag,
+-- so the row's colors win over the match's on that row. `reverse` is a flag,
 -- and flags survive the override: a match draws as a cyan block on other rows
 -- and as a block of the current row's foreground on the current one. Cyan, like
 -- the match characters of every other picker.
@@ -26,7 +26,7 @@ end
 -- Without a palette file the feedback groups, the grep keybar's labels, the
 -- folded-line cue, the substitute preview's marks and the debugger's signs borrow
 -- the scheme's, so yanks, pastes, hovered links, the keybar, the cue, the marks and
--- the signs still show; the palette's colours replace them.
+-- the signs still show; the palette's colors replace them.
 local function set_feedback_fallback_hl()
   for group, scheme_group in pairs({
     FlashYank = "IncSearch",
@@ -48,8 +48,8 @@ local function set_feedback_fallback_hl()
   end
 end
 
--- Ctrl-hover over a link or path (helpers.links). sel0, the selection colour:
--- syntax colours stay legible on it, where bg4 drops accents below 4.5.
+-- Ctrl-hover over a link or path (helpers.links). sel0, the selection color:
+-- syntax colors stay legible on it, where bg4 drops accents below 4.5.
 ---@param p palette.Roles
 local function set_link_hover_hl(p)
   vim.api.nvim_set_hl(0, "LinkHover", { bg = p.sel0, underline = true })
@@ -75,7 +75,7 @@ local function tab_sel_bg(p, hue)
   return require("helpers.palette").blend(p.bg2, hue, 0.14)
 end
 
--- Neovim's own groups, where Dracula Pro leaves Neovim's default colours in place
+-- Neovim's own groups, where Dracula Pro leaves Neovim's default colors in place
 -- or the palette's role table names a different role than Pro does.
 ---@param p palette.Roles
 ---@param background "dark"|"light"
@@ -134,7 +134,7 @@ local function ui_groups(p, background)
   }
 end
 
--- Markdown in Dracula's own colours, which Pro's markdown syntax groups follow and
+-- Markdown in Dracula's own colors, which Pro's markdown syntax groups follow and
 -- its treesitter groups don't.
 ---@param p palette.Roles
 ---@return table<string, vim.api.keyset.highlight>
@@ -189,7 +189,7 @@ local function syntax_groups(p, background)
   }
 end
 
--- Plugins Pro doesn't cover, or covers through groups this file recolours.
+-- Plugins Pro doesn't cover, or covers through groups this file recolors.
 ---@param p palette.Roles
 ---@param background "dark"|"light"
 ---@return table<string, vim.api.keyset.highlight>
@@ -206,7 +206,7 @@ local function plugin_groups(p, background)
     GitSignsChangeLn = { bg = p.diff.change },
     GitSignsDeleteLn = { bg = p.diff.delete },
     -- blink.cmp leaves matches unmarked unless it mimics nvim-cmp, and its borders
-    -- in the menu's text colour.
+    -- in the menu's text color.
     BlinkCmpLabelMatch = { fg = p.cyan.base },
     BlinkCmpMenuBorder = { link = "FloatBorder" },
     BlinkCmpDocBorder = { link = "FloatBorder" },
@@ -316,7 +316,7 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 })
 
 -- The scheme waits for VimEnter (plugin/dracula-pro.lua), but plugins redraw before
--- then, and those frames would flash Neovim's default colours.
+-- then, and those frames would flash Neovim's default colors.
 local p = require("helpers.palette").active()
 if p then
   vim.api.nvim_set_hl(0, "Normal", { fg = p.fg1, bg = p.bg1 })
