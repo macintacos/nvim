@@ -271,6 +271,10 @@ local function show(src, view, limit)
     vim.wo[win].wrap = true
     vim.wo[win].breakindent = true
     vim.wo[win].statuscolumn = "%{%v:lua.require'plugins.substitute-preview'.gutter()%}"
+    -- 'hlsearch' paints the pattern's matches in every window, over extmarks of
+    -- any priority, so it would hide the bands. The group mapped to is empty.
+    vim.wo[win].winhighlight = "Search:SubstitutePreviewNone,CurSearch:SubstitutePreviewNone,"
+      .. "IncSearch:SubstitutePreviewNone"
     state.win = win
   end
 

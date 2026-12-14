@@ -97,6 +97,17 @@ describe("substitute-preview", function()
     end))
   end)
 
+  it("keeps search highlighting off its bands", function()
+    preview._update("1,3s/user/person/")
+
+    local winhighlight = vim.wo[open_float()].winhighlight
+    for _, group in ipairs({ "Search", "CurSearch", "IncSearch" }) do
+      local target = winhighlight:match("%f[%w]" .. group .. ":([%w_]+)")
+      assert.is_not_nil(target)
+      assert.same({}, vim.api.nvim_get_hl(0, { name = target }))
+    end
+  end)
+
   it("marks only the matches until the replacement is typed", function()
     preview._update("1,3s/user")
 
