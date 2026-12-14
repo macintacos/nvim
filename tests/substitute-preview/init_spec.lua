@@ -120,6 +120,18 @@ describe("substitute-preview", function()
     assert.same({ " E54: Unmatched \\(" }, float_lines())
   end)
 
+  it("shows up to 20 lines and counts the rest in its footer", function()
+    vim.o.lines = 90
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("user\n"):rep(25), "\n", { trimempty = true }))
+
+    preview._update("%s/user/person/")
+
+    local win = open_float()
+    assert.equal(20, #float_lines())
+    assert.equal(20, vim.api.nvim_win_get_height(win))
+    assert.same({ { " 5 more lines " } }, vim.api.nvim_win_get_config(win).footer)
+  end)
+
   it("closes when the command line stops being a substitute", function()
     preview._update("1,3s/user/person/")
     preview._update("echo 1")

@@ -22,8 +22,9 @@ after it in bold on a green band. In the sketch above, `user` is struck through 
 still reads as a variable. A replacement that breaks the line, such as `\r`, shows as
 `⏎`.
 
-The title counts the matches and the lines they sit on. The float takes at most a third of
-the editor's height, and its footer counts the changed lines that didn't fit.
+The title counts the matches and the lines they sit on. The float shows up to 20 changed
+lines at once, or fewer in an editor too short to fit them. Its footer counts the changed
+lines that don't fit.
 
 When nothing in the range matches, the float says `No matches in lines 6–18`. When Vim
 can't compile the pattern, it shows Vim's error instead, such as `E54: Unmatched \(`, until

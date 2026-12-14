@@ -9,6 +9,10 @@ local M = {}
 
 local NS = vim.api.nvim_create_namespace("SubstitutePreview")
 
+---The most changed lines the float shows at once.
+---@type integer
+local MAX_ROWS = 20
+
 ---@class substitute-preview.Plan
 ---@field first integer 1-based first line of the range.
 ---@field last integer
@@ -299,7 +303,9 @@ function M._update(cmdline)
   end
 
   local src = vim.api.nvim_get_current_buf()
-  local limit = math.max(1, math.floor(vim.o.lines / 3))
+  -- A short editor caps it lower, after the top row, the statusline, the command
+  -- line, and the float's border.
+  local limit = math.max(1, math.min(MAX_ROWS, vim.o.lines - vim.o.cmdheight - 4))
   show(src, build(src, p, limit), limit)
 end
 
