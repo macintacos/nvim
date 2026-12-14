@@ -31,8 +31,9 @@ local MAX_ROWS = 20
 ---@field footer string
 ---@field message [string, string]? Text and highlight group shown in place of rows.
 
----The open float, and the source line each of its rows shows, for its gutter.
----@type { win: integer?, lnums: integer[], width: integer }
+---The open float, the source line each of its rows shows, for its gutter, and
+---the command line it last previewed.
+---@type { win: integer?, lnums: integer[], width: integer, cmdline: string? }
 local state = { lnums = {}, width = 0 }
 
 ---@param n integer
@@ -244,6 +245,19 @@ local function placement(height, view)
   }
 end
 
+---Draw the float as it now stands. CmdlineChanged fires after 'inccommand' has
+---drawn its preview, and Neovim ignores redraws while that preview shows, so
+---also set the command line to itself once the event is over: Neovim then
+---previews it again, and that redraw takes the float in.
+local function redraw()
+  vim.cmd.redraw()
+  vim.schedule(function()
+    if vim.fn.getcmdtype() == ":" then
+      vim.fn.setcmdline(vim.fn.getcmdline(), vim.fn.getcmdpos())
+    end
+  end)
+end
+
 ---Show `view` of `src` in the float, opening it if it's closed.
 ---@param src integer
 ---@param view substitute-preview.View
@@ -280,9 +294,7 @@ local function show(src, view, limit)
 
   -- A wrapped line takes more than one row.
   vim.api.nvim_win_set_config(win, { height = math.min(vim.api.nvim_win_text_height(win, {}).all, limit) })
-  -- The command line redraws only itself; this draws the float without touching
-  -- the buffer under it, which 'inccommand' is about to redraw with its preview.
-  vim.api.nvim__redraw({ win = win, valid = false, flush = true })
+  redraw()
 end
 
 ---Close the float.
@@ -301,7 +313,7 @@ function M._update(cmdline)
   if not p then
     if state.win then
       M._close()
-      vim.cmd.redraw()
+      redraw()
     end
     return
   end
@@ -335,7 +347,12 @@ function M.setup()
     pattern = ":",
     desc = "Preview the substitute being typed",
     callback = function()
-      M._update(vim.fn.getcmdline())
+      -- The redraw sets the command line to itself, which fires this again.
+      local cmdline = vim.fn.getcmdline()
+      if cmdline ~= state.cmdline then
+        state.cmdline = cmdline
+        M._update(cmdline)
+      end
     end,
   })
 
@@ -346,6 +363,7 @@ function M.setup()
     pattern = ":",
     desc = "Close the substitute preview",
     callback = function()
+      state.cmdline = nil
       M._close()
     end,
   })

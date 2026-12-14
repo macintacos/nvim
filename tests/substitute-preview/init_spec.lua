@@ -149,4 +149,55 @@ describe("substitute-preview", function()
 
     assert.is_nil(float())
   end)
+
+  -- 'inccommand' previews only what's typed, so this types into a child Neovim.
+  it("draws the key typed last, after 'inccommand' draws its own preview", function()
+    local root = vim.fn.fnamemodify(assert(debug.getinfo(1, "S")).source:sub(2), ":p:h:h:h")
+    local child = vim.fn.jobstart({ vim.v.progpath, "--embed", "--headless", "--clean", "-n", "-i", "NONE" }, {
+      rpc = true,
+    })
+    vim.rpcrequest(
+      child,
+      "nvim_exec_lua",
+      [[
+        vim.opt.rtp:prepend(...)
+        vim.o.inccommand = "nosplit"
+        require("plugins.substitute-preview").setup()
+        vim.api.nvim_buf_set_lines(0, 0, -1, false, { "vim one" })
+      ]],
+      { root }
+    )
+    ---@return string
+    local function screen()
+      return vim.rpcrequest(
+        child,
+        "nvim_exec_lua",
+        [[
+          local cells = {}
+          for row = 1, vim.o.lines do
+            for col = 1, vim.o.columns do
+              cells[#cells + 1] = vim.fn.screenstring(row, col)
+            end
+            cells[#cells + 1] = "\n"
+          end
+          return table.concat(cells)
+        ]],
+        {}
+      ) --[[@as string]]
+    end
+    local function shows(text)
+      return vim.wait(2000, function()
+        return screen():find(text, 1, true) ~= nil
+      end)
+    end
+
+    vim.rpcrequest(child, "nvim_input", ":s/vim/ab")
+    local typed = shows("vimab one")
+    vim.rpcrequest(child, "nvim_input", "c")
+    local drawn = shows("vimabc one")
+    vim.fn.jobstop(child)
+
+    assert.is_true(typed)
+    assert.is_true(drawn)
+  end)
 end)
