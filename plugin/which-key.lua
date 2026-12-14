@@ -24,7 +24,7 @@ vim.schedule(function()
     end
   end
 
-  -- Inside Rex, toggle its lazygit float, as `ctrl+b g` does; elsewhere, open
+  -- Inside Rex, toggle its lazygit surface, as `ctrl+b g` does; elsewhere, open
   -- lazygit in a Snacks float.
   local function lazygit()
     if vim.env.REX_BIN_DIR == nil then
@@ -32,11 +32,11 @@ vim.schedule(function()
       return
     end
     vim.system(
-      { vim.env.REX_BIN_DIR .. "/rex", "do", "lazygit" },
+      { vim.env.REX_BIN_DIR .. "/rex", "do", "surface", "kind=lazygit" },
       {},
       vim.schedule_wrap(function(result)
         if result.code ~= 0 then
-          vim.notify("rex do lazygit: " .. result.stderr, vim.log.levels.ERROR)
+          vim.notify("rex do surface kind=lazygit: " .. result.stderr, vim.log.levels.ERROR)
         end
       end)
     )
