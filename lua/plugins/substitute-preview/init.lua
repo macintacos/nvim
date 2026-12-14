@@ -9,7 +9,7 @@ local M = {}
 
 local NS = vim.api.nvim_create_namespace("SubstitutePreview")
 
----The most changed lines the float shows at once.
+---The most screen rows the float takes, wrapped rows included.
 ---@type integer
 local MAX_ROWS = 20
 
@@ -28,11 +28,12 @@ local MAX_ROWS = 20
 ---@class substitute-preview.View
 ---@field rows substitute-preview.Row[]
 ---@field title string
----@field footer string
+---@field lines integer Every line the substitute changes, shown or not.
 ---@field message [string, string]? Text and highlight group shown in place of rows.
 
----The open float, the source line each of its rows shows, for its gutter, and
----the command line it last previewed.
+---The open float, the source line each of its rows shows, for its gutter, the
+---gutter's digit width (0 while a message shows), and the command line it last
+---previewed.
 ---@type { win: integer?, lnums: integer[], width: integer, cmdline: string? }
 local state = { lnums = {}, width = 0 }
 
@@ -53,7 +54,7 @@ local function plan(cmdline)
   if not ok or cmd.cmd ~= "substitute" or not (cmd.args and cmd.args[1]) then
     return nil
   end
-  local typed = parse.arguments(cmdline, cmd.args[1])
+  local typed = parse.arguments(cmdline, cmd.args)
   local args = typed and parse.args(typed)
   if not args then
     return nil
@@ -71,6 +72,9 @@ local function plan(cmdline)
   local range = cmd.range or {}
   local first = range[1] or vim.fn.line(".")
   local last = range[2] or first
+  if args.count then
+    first, last = last, math.min(last + args.count - 1, vim.api.nvim_buf_line_count(0))
+  end
   return {
     first = math.min(first, last),
     last = math.max(first, last),
@@ -93,12 +97,14 @@ local function collect(buf, p, limit)
   local regex = vim.regex(p.regex)
   for i, text in ipairs(vim.api.nvim_buf_get_lines(buf, p.first - 1, p.last, false)) do
     if regex:match_str(text) then
-      -- Past the rows the float shows, only the count matters.
-      local shown = #rows < limit
-      local changes = parse.changes(text, p.regex, shown and p.replacement or nil, p.global)
-      matches, lines = matches + #changes, lines + 1
-      if shown then
+      lines = lines + 1
+      if #rows < limit then
+        local changes = parse.changes(text, p.regex, p.replacement, p.global)
+        matches = matches + #changes
         rows[#rows + 1] = { lnum = p.first + i - 1, text = text, changes = changes }
+      else
+        -- Past the rows the float shows, only the count matters.
+        matches = matches + (p.global and #parse.changes(text, p.regex, nil, true) or 1)
       end
     end
   end
@@ -112,20 +118,23 @@ end
 ---@param limit integer
 ---@return substitute-preview.View
 local function build(buf, p, limit)
+  local atom = parse.unpreviewable(p.regex)
+  if atom then
+    return { rows = {}, title = "", lines = 0, message = { (" %s can't be previewed"):format(atom), "Comment" } }
+  end
   local ok, rows, matches, lines = pcall(collect, buf, p, limit)
   if not ok then
     local err = tostring(rows)
-    return { rows = {}, title = "", footer = "", message = { " " .. (err:match("E%d+: .*") or err), "DiagnosticError" } }
+    return { rows = {}, title = "", lines = 0, message = { " " .. (err:match("E%d+: .*") or err), "DiagnosticError" } }
   end
   if matches == 0 then
     local span = p.first == p.last and ("on line %d"):format(p.first) or ("in lines %d–%d"):format(p.first, p.last)
-    return { rows = {}, title = "", footer = "", message = { " No matches " .. span, "Comment" } }
+    return { rows = {}, title = "", lines = 0, message = { " No matches " .. span, "Comment" } }
   end
-  local hidden = lines - #rows
   return {
     rows = rows,
     title = (" %s on %s "):format(count(matches, "match", "matches"), count(lines, "line", "lines")),
-    footer = hidden > 0 and (" %d more %s "):format(hidden, hidden == 1 and "line" or "lines") or "",
+    lines = lines,
   }
 end
 
@@ -170,10 +179,11 @@ local function mark_changes(buf, row, changes, colors)
       if change.text ~= "" then
         local color = color_at(colors, change.col)
         vim.api.nvim_buf_set_extmark(buf, NS, row, change.end_col, {
-          -- A `\r` in the replacement breaks the line, which inline text can't show.
+          -- `\r` in the replacement expands to CR, which breaks the line, and `\n`
+          -- to NL, which `:s` writes as a NUL. Inline text can show neither.
           virt_text = {
             {
-              (change.text:gsub("[\r\n]", "⏎")),
+              (change.text:gsub("[\r\n]", { ["\r"] = "⏎", ["\n"] = "^@" })),
               color and { color, "SubstitutePreviewAdd" } or "SubstitutePreviewAdd",
             },
           },
@@ -229,9 +239,9 @@ end
 
 ---Where the float sits: across the editor's foot, just above the statusline.
 ---@param height integer
----@param view substitute-preview.View
+---@param title string
 ---@return vim.api.keyset.win_config
-local function placement(height, view)
+local function placement(height, title)
   return {
     relative = "editor",
     anchor = "SW",
@@ -239,9 +249,7 @@ local function placement(height, view)
     col = 0,
     width = vim.o.columns - 2,
     height = height,
-    title = view.title,
-    footer = view.footer,
-    footer_pos = "right",
+    title = title,
   }
 end
 
@@ -258,6 +266,24 @@ local function redraw()
   end)
 end
 
+---How many of `win`'s rows fit whole in `limit` screen rows, at least one, and
+---the screen rows they take once wrapped.
+---@param win integer
+---@param limit integer
+---@return integer rows
+---@return integer height
+local function fit(win, limit)
+  local rows, height = 0, 0
+  for row = 0, vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(win)) - 1 do
+    local wrapped = vim.api.nvim_win_text_height(win, { start_row = row, end_row = row }).all
+    if rows > 0 and height + wrapped > limit then
+      break
+    end
+    rows, height = rows + 1, height + wrapped
+  end
+  return rows, height
+end
+
 ---Show `view` of `src` in the float, opening it if it's closed.
 ---@param src integer
 ---@param view substitute-preview.View
@@ -272,7 +298,7 @@ local function show(src, view, limit)
   local buf = win and vim.api.nvim_win_get_buf(win) or vim.api.nvim_create_buf(false, true)
   fill(buf, src, view)
 
-  local config = placement(vim.api.nvim_buf_line_count(buf), view)
+  local config = placement(vim.api.nvim_buf_line_count(buf), view.title)
   if win then
     vim.api.nvim_win_set_config(win, config)
   else
@@ -287,13 +313,21 @@ local function show(src, view, limit)
     vim.wo[win].statuscolumn = "%{%v:lua.require'plugins.substitute-preview'.gutter()%}"
     -- 'hlsearch' paints the pattern's matches in every window, over extmarks of
     -- any priority, so it would hide the bands. The group mapped to is empty.
+    -- Keep SubstitutePreviewMatch's fallback in lua/config/highlights.lua off
+    -- these groups, or it goes blank too.
     vim.wo[win].winhighlight = "Search:SubstitutePreviewNone,CurSearch:SubstitutePreviewNone,"
       .. "IncSearch:SubstitutePreviewNone"
     state.win = win
   end
 
-  -- A wrapped line takes more than one row.
-  vim.api.nvim_win_set_config(win, { height = math.min(vim.api.nvim_win_text_height(win, {}).all, limit) })
+  local shown, height = fit(win, limit)
+  vim.api.nvim_buf_set_lines(buf, shown, -1, false, {})
+  local hidden = view.lines - (view.message and 0 or shown)
+  vim.api.nvim_win_set_config(win, {
+    height = height,
+    footer = hidden > 0 and (" %s "):format(count(hidden, "more line", "more lines")) or "",
+    footer_pos = "right",
+  })
   redraw()
 end
 
@@ -302,13 +336,19 @@ function M._close()
   if state.win and vim.api.nvim_win_is_valid(state.win) then
     vim.api.nvim_win_close(state.win, true)
   end
-  state.win = nil
+  state.win, state.cmdline = nil, nil
 end
 
 ---Preview the substitute on `cmdline` over the current buffer, or close the
 ---float when `cmdline` isn't one.
 ---@param cmdline string
 function M._update(cmdline)
+  -- The redraw sets the command line to itself, which fires CmdlineChanged again.
+  if cmdline == state.cmdline then
+    return
+  end
+  state.cmdline = cmdline
+
   local p = plan(cmdline)
   if not p then
     if state.win then
@@ -347,12 +387,7 @@ function M.setup()
     pattern = ":",
     desc = "Preview the substitute being typed",
     callback = function()
-      -- The redraw sets the command line to itself, which fires this again.
-      local cmdline = vim.fn.getcmdline()
-      if cmdline ~= state.cmdline then
-        state.cmdline = cmdline
-        M._update(cmdline)
-      end
+      M._update(vim.fn.getcmdline())
     end,
   })
 
@@ -362,10 +397,7 @@ function M.setup()
     group = group,
     pattern = ":",
     desc = "Close the substitute preview",
-    callback = function()
-      state.cmdline = nil
-      M._close()
-    end,
+    callback = M._close,
   })
 end
 

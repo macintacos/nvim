@@ -75,4 +75,21 @@ describe("highlights", function()
     assert.equal("#007d77", hl("String", "fg"))
     assert.equal("#007d77", hl("Character", "fg"))
   end)
+
+  -- The substitute float remaps the search groups to nothing, at every hop of a link.
+  it("falls back to a substitute match color outside the search groups", function()
+    palette.PATH = dir .. "/missing.json"
+    vim.cmd.highlight({ "clear", "SubstitutePreviewMatch" })
+    paint("dark")
+
+    local search_hops = {}
+    local group = "SubstitutePreviewMatch" ---@type string?
+    while group do
+      if vim.tbl_contains({ "Search", "CurSearch", "IncSearch" }, group) then
+        table.insert(search_hops, group)
+      end
+      group = vim.api.nvim_get_hl(0, { name = group, link = true }).link
+    end
+    assert.same({}, search_hops)
+  end)
 end)

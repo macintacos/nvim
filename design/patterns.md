@@ -20,7 +20,7 @@ A centered picker whose preview is a few lines of detail, rather than a file, st
 
 A picker's keys show as a keybar on the right of the side preview's bottom border, such as `⌥x exclude  ⌥o only` for the live grep. Keys take the border text's color and labels the dimmer `MiniPickKeybarLabel`. State that differs from the defaults goes in the list's footer rather than in a row of its own, so the keybar and the state cost no rows.
 
-The substitute preview spans the editor's foot just above the statusline, where `'inccommand'`'s split used to open (`lua/plugins/substitute-preview/`). Its rows copy the lines a `:s` changes, in their syntax colors, behind a gutter of their line numbers that ends in the statuscolumn's `▏`. The title counts the matches and the footer counts the lines that didn't fit.
+The substitute preview spans the editor's foot just above the statusline, where `'inccommand'`'s split would open (`lua/plugins/substitute-preview/`). Its rows copy the lines a `:s` changes, in their syntax colors, behind a gutter of their line numbers that ends in the statuscolumn's `▏`. The title counts the matches and the footer counts the lines that didn't fit.
 
 ## Mode colors
 

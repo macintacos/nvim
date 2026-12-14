@@ -35,7 +35,8 @@ local function set_feedback_fallback_hl()
     LinkHoverIcon = "Visual",
     MiniPickKeybarLabel = "Comment",
     GoFoldsCue = "Comment",
-    SubstitutePreviewMatch = "Search",
+    -- Not Search: the substitute float remaps the search groups to nothing.
+    SubstitutePreviewMatch = "Visual",
     SubstitutePreviewDelete = "DiffDelete",
     SubstitutePreviewAdd = "DiffAdd",
     DapBreakpoint = "DiagnosticError",
@@ -223,9 +224,7 @@ local function plugin_groups(p, background)
     MiniIndentscopeSymbol = { fg = p.purple.base },
     -- Pro pills visual mode in yellow; here it's pink, like modes.nvim's visual cursor.
     MiniStatuslineModeVisual = { fg = p.bg1, bg = p.pink.base },
-    -- The substitute preview: a match on the search band, in body text, which holds
-    -- where comment colors don't; then struck through on the diff's deleted-text
-    -- band, its replacement in bold on the added-text band.
+    -- A lone match takes fg1: comment text on sel1 falls under the 3:1 band floor.
     SubstitutePreviewMatch = { fg = p.fg1, bg = p.sel1, bold = true },
     SubstitutePreviewDelete = { bg = p.diff.delete_text, strikethrough = true },
     SubstitutePreviewAdd = { bg = p.diff.add_text, bold = true },

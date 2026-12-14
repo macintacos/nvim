@@ -60,7 +60,15 @@ describe("substitute-preview", function()
     vim.o.winborder = "rounded"
   end)
 
+  local lines, columns = vim.o.lines, vim.o.columns
+  local child ---@type integer?
+
   after_each(function()
+    if child then
+      vim.fn.jobstop(child)
+      child = nil
+    end
+    vim.o.lines, vim.o.columns = lines, columns
     preview._close()
     vim.cmd("bwipeout!")
   end)
@@ -143,6 +151,73 @@ describe("substitute-preview", function()
     assert.same({ { " 5 more lines " } }, vim.api.nvim_win_get_config(win).footer)
   end)
 
+  it("fits a short editor and counts the lines it leaves out", function()
+    vim.o.lines = 10
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("user\n"):rep(25), "\n", { trimempty = true }))
+
+    preview._update("%s/user/person/")
+
+    local win = open_float()
+    assert.equal(5, vim.api.nvim_win_get_height(win))
+    assert.same({ { " 20 more lines " } }, vim.api.nvim_win_get_config(win).footer)
+  end)
+
+  it("counts the lines that wrapping pushes out of the float", function()
+    vim.o.lines, vim.o.columns = 30, 80
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(((" x"):rep(80) .. "\n"):rep(15), "\n", { trimempty = true }))
+
+    preview._update("%s/x/y/")
+
+    local win = open_float()
+    local shown = vim.api.nvim_win_get_height(win)
+    assert.is_true(shown <= 20)
+    assert.equal(shown, vim.api.nvim_win_text_height(win, {}).all)
+    local unseen = 15 - #float_lines()
+    assert.is_true(unseen > 0)
+    assert.same({ { (" %d more lines "):format(unseen) } }, vim.api.nvim_win_get_config(win).footer)
+  end)
+
+  it("numbers each row with its source line", function()
+    preview._update("2,3s/user/person/")
+
+    local win = open_float()
+    local stc = vim.wo[win].statuscolumn
+    local function at(lnum)
+      return vim.api.nvim_eval_statusline(stc, { winid = win, use_statuscol_lnum = lnum }).str
+    end
+    assert.equal(" 2 ▏", at(1))
+    assert.equal(" 3 ▏", at(2))
+  end)
+
+  it("reuses the last search for an empty pattern", function()
+    vim.fn.setreg("/", "name")
+
+    preview._update("1,4s//x/")
+
+    assert.same({ "-- the user's name", "local name = user.name", "return name" }, float_lines())
+  end)
+
+  it("previews the lines a trailing count covers", function()
+    preview._update("1s/e/E/ 3")
+
+    assert.same({ "local user = {}", "-- the user's name", "local name = user.name" }, float_lines())
+  end)
+
+  it("says when the pattern holds an atom it can't preview", function()
+    preview._update("1,3s/\\%Vuser/x/")
+
+    assert.same({ " \\%V can't be previewed" }, float_lines())
+  end)
+
+  it("shows a line break for \\r and a NUL for \\n in the replacement", function()
+    preview._update("1s/user/a\\rb\\nc/")
+
+    local added = find(0, function(mark)
+      return mark.virt_text ~= nil
+    end)
+    assert.equal("a⏎b^@c", added and added.virt_text[1][1])
+  end)
+
   it("closes when the command line stops being a substitute", function()
     preview._update("1,3s/user/person/")
     preview._update("echo 1")
@@ -153,7 +228,7 @@ describe("substitute-preview", function()
   -- 'inccommand' previews only what's typed, so this types into a child Neovim.
   it("draws the key typed last, after 'inccommand' draws its own preview", function()
     local root = vim.fn.fnamemodify(assert(debug.getinfo(1, "S")).source:sub(2), ":p:h:h:h")
-    local child = vim.fn.jobstart({ vim.v.progpath, "--embed", "--headless", "--clean", "-n", "-i", "NONE" }, {
+    child = vim.fn.jobstart({ vim.v.progpath, "--embed", "--headless", "--clean", "-n", "-i", "NONE" }, {
       rpc = true,
     })
     vim.rpcrequest(
@@ -195,7 +270,6 @@ describe("substitute-preview", function()
     local typed = shows("vimab one")
     vim.rpcrequest(child, "nvim_input", "c")
     local drawn = shows("vimabc one")
-    vim.fn.jobstop(child)
 
     assert.is_true(typed)
     assert.is_true(drawn)
