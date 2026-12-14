@@ -24,9 +24,9 @@ local function set_picker_match_hl(p)
 end
 
 -- Without a palette file the feedback groups, the grep keybar's labels, the
--- folded-line cue and the debugger's signs borrow the scheme's, so yanks, pastes,
--- hovered links, the keybar, the cue and the signs still show; the palette's
--- colours replace them.
+-- folded-line cue, the substitute preview's marks and the debugger's signs borrow
+-- the scheme's, so yanks, pastes, hovered links, the keybar, the cue, the marks and
+-- the signs still show; the palette's colours replace them.
 local function set_feedback_fallback_hl()
   for group, scheme_group in pairs({
     FlashYank = "IncSearch",
@@ -35,6 +35,9 @@ local function set_feedback_fallback_hl()
     LinkHoverIcon = "Visual",
     MiniPickKeybarLabel = "Comment",
     GoFoldsCue = "Comment",
+    SubstitutePreviewMatch = "Search",
+    SubstitutePreviewDelete = "DiffDelete",
+    SubstitutePreviewAdd = "DiffAdd",
     DapBreakpoint = "DiagnosticError",
     DapBreakpointRejected = "Comment",
     DapStopped = "DiagnosticWarn",
@@ -220,6 +223,12 @@ local function plugin_groups(p, background)
     MiniIndentscopeSymbol = { fg = p.purple.base },
     -- Pro pills visual mode in yellow; here it's pink, like modes.nvim's visual cursor.
     MiniStatuslineModeVisual = { fg = p.bg1, bg = p.pink.base },
+    -- The substitute preview: a match on the search band, in body text, which holds
+    -- where comment colors don't; then struck through on the diff's deleted-text
+    -- band, its replacement in bold on the added-text band.
+    SubstitutePreviewMatch = { fg = p.fg1, bg = p.sel1, bold = true },
+    SubstitutePreviewDelete = { bg = p.diff.delete_text, strikethrough = true },
+    SubstitutePreviewAdd = { bg = p.diff.add_text, bold = true },
     GotolineSelected = { bg = p.sel0 },
     GotolineMatch = { fg = p.cyan.base },
     SnacksPickerMatch = { fg = p.cyan.base },

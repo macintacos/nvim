@@ -2,6 +2,12 @@
 
 Each entry records one design decision: what was decided, why, and what it ruled out. Add new entries at the top.
 
+## 2026-12-14: A float replaces `'inccommand'`'s split for `:s`
+
+The lines a `:s` changes show in a float of their own, and `'inccommand'` drops to `nosplit`. Neovim draws the split as a plain buffer with no hook to color it, so it can't show syntax colors. It also marks only the new text, so the text a substitute removes never shows. Restyling the split was the alternative, and those two gaps ruled it out.
+
+A match previewed before its replacement is typed takes `fg1` on the search band rather than its syntax color. Comment text on `sel1` holds only 2.1:1 in dark mode, under the 3:1 band floor. Ordinary `/` search highlighting keeps syntax colors on `sel1`; only this preview's lone matches override them.
+
 ## 2026-11-10: A Go construct folded onto one line takes no band
 
 A Go construct folded onto one line draws on the editor's background, marked only by the gutter's chevron and a second chevron after the code. A Go file can hold dozens of these folds, one per `if err != nil`, so the `bg2` band every other closed fold takes would stripe the file and pull attention from the code. The band was the alternative. It is what GoLand draws behind a folded region, and it keeps `bg2` meaning "closed fold" everywhere, but it reads louder than the code it holds.

@@ -20,6 +20,8 @@ A centered picker whose preview is a few lines of detail, rather than a file, st
 
 A picker's keys show as a keybar on the right of the side preview's bottom border, such as `⌥x exclude  ⌥o only` for the live grep. Keys take the border text's color and labels the dimmer `MiniPickKeybarLabel`. State that differs from the defaults goes in the list's footer rather than in a row of its own, so the keybar and the state cost no rows.
 
+The substitute preview spans the editor's foot just above the statusline, where `'inccommand'`'s split used to open (`lua/plugins/substitute-preview/`). Its rows copy the lines a `:s` changes, in their syntax colors, behind a gutter of their line numbers that ends in the statuscolumn's `▏`. The title counts the matches and the footer counts the lines that didn't fit.
+
 ## Mode colors
 
 Each mode has one color. The statusline's mode section shows it, and `plugin/modes.lua` paints it on the cursor, the cursor line's tint, and the line number.
@@ -62,6 +64,7 @@ Style carries meaning that color alone doesn't:
 - A Nerd Font glyph sits beside a label rather than replacing it.
 - Git signs differ by shape: `┃` marks an added line, `╏` a changed one, and `_` a deleted one (`plugin/gitsigns.lua`).
 - Breakpoints differ by shape, all in red: VS Code's codicons mark a plain breakpoint, a conditional one, and a log point, and a rejected one dims to the comment color. The line the debugger stopped on takes a yellow arrow and a band of yellow at 14% over `bg1`, like a mode-colored cursor line (`lua/helpers/dap.lua`).
+- The substitute preview strikes through each match on the diff's deleted-text band and sets its replacement in bold on the added-text band. A match previewed before its replacement is typed is bold `fg1` text on the search band. Where the terminal can't draw strikethrough, the bands and the bold mark the change.
 
 ## Feedback and motion
 
