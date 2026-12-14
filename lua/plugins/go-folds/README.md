@@ -63,8 +63,9 @@ range with one that reaches the brace, through `require("config.folds").rewrite_
 The window's `'foldtext'` then draws a closed fold as code when its lines are exactly a
 construct's, and falls back to the bar otherwise.
 
-The collapsed line takes its colors from Go's tree-sitter highlights query. It doesn't
-show LSP semantic-token colors or colors from languages injected into strings.
+The collapsed line takes its tree-sitter colors through `lua/helpers/treesitter.lua`,
+which reads them as Neovim's highlighter does: capture priorities and injected languages
+included. It doesn't show LSP semantic-token colors.
 
 ## Setup
 

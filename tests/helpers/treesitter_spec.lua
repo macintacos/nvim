@@ -1,6 +1,6 @@
-local syntax = require("plugins.substitute-preview.syntax")
+local treesitter = require("helpers.treesitter")
 
-describe("substitute-preview syntax", function()
+describe("helpers.treesitter", function()
   local get = vim.treesitter.query.get
   local buf = 0
 
@@ -16,7 +16,7 @@ describe("substitute-preview syntax", function()
   end)
 
   it("colors the shown rows", function()
-    local colors = syntax.colors(buf, { 1 })
+    local colors = treesitter.colors(buf, { 1 })
 
     assert.is_nil(colors[0])
     assert.is_true(#colors[1] > 0)
@@ -27,6 +27,6 @@ describe("substitute-preview syntax", function()
       error("invalid node type")
     end
 
-    assert.same({}, syntax.colors(buf, { 0, 1 }))
+    assert.same({}, treesitter.colors(buf, { 0, 1 }))
   end)
 end)

@@ -64,6 +64,24 @@ describe("go-folds", function()
       assert.equal("@number.go", groups["1"])
     end)
 
+    it("lets a higher-priority capture win over a later one, as the highlighter does", function()
+      local get = vim.treesitter.query.get
+      local query =
+        vim.treesitter.query.parse("go", "((identifier) @variable (#set! priority 110)) (identifier) @function")
+      vim.treesitter.query.get = function(lang, name)
+        return lang == "go" and name == "highlights" and query or get(lang, name)
+      end
+      local construct = assert(go_folds._construct(buf, 2))
+      local ok, chunks = pcall(go_folds._chunks, buf, construct)
+      vim.treesitter.query.get = get
+
+      local groups = {}
+      for _, chunk in ipairs(assert(ok and chunks, chunks)) do
+        groups[vim.trim(chunk[1])] = chunk[2][#chunk[2]]
+      end
+      assert.equal("@variable.go", groups["err"])
+    end)
+
     it("counts the diagnostics the hidden lines carry", function()
       vim.diagnostic.set(vim.api.nvim_create_namespace("go-folds-spec"), buf, {
         { lnum = 3, col = 2, message = "boom", severity = vim.diagnostic.severity.ERROR },

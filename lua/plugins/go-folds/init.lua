@@ -3,6 +3,7 @@
 
 local folds = require("config.folds")
 local inline = require("plugins.go-folds.inline")
+local treesitter = require("helpers.treesitter")
 
 local M = {}
 
@@ -80,27 +81,17 @@ function M._construct(buf, row)
   end
 end
 
----The highlight group tree-sitter gives each byte of `row`, keyed by 0-indexed byte.
+---The highlight group tree-sitter gives each byte of `row`, keyed by 0-indexed
+---byte: the highest priority wins, then the later capture.
 ---@param buf integer
----@param tree TSNode
 ---@param row integer 0-indexed
 ---@return table<integer, string?>
-local function colors(buf, tree, row)
-  local groups = {}
-  local query = vim.treesitter.query.get("go", "highlights")
-  if not query then
-    return groups
-  end
-  local width = #line(buf, row)
-  -- ponytail: a later capture wins, with no regard for `priority` metadata or
-  -- injected languages; read both the way the highlighter does if Go's query
-  -- comes to depend on them.
-  for id, node in query:iter_captures(tree, buf, row, row + 1) do
-    local name = assert(query.captures[id], "a capture id names a capture")
-    if not name:find("^_") and name ~= "spell" and name ~= "nospell" then
-      local start_row, from, end_row, to = node:range()
-      for col = start_row < row and 0 or from, (end_row > row and width or to) - 1 do
-        groups[col] = ("@%s.go"):format(name)
+local function colors(buf, row)
+  local groups, priorities = {}, {}
+  for _, color in ipairs(treesitter.colors(buf, { row })[row] or {}) do
+    for col = color.col, color.end_col - 1 do
+      if color.priority >= (priorities[col] or color.priority) then
+        groups[col], priorities[col] = color.group, color.priority
       end
     end
   end
@@ -162,13 +153,12 @@ end
 ---@return go-folds.Chunk[]
 function M._chunks(buf, construct)
   local base = ground(construct)
-  local tree = assert(root(buf), "a buffer with constructs has a Go tree")
   local chunks = { { construct.indent, base } }
   for index, piece in ipairs(construct.pieces) do
     if index > 1 then
       chunks[#chunks + 1] = { " ", base }
     end
-    append_piece(chunks, line(buf, piece.row), piece, colors(buf, tree, piece.row), base)
+    append_piece(chunks, line(buf, piece.row), piece, colors(buf, piece.row), base)
   end
   chunks[#chunks + 1] = { cue(), vim.list_extend(vim.list_slice(base), { "GoFoldsCue" }) }
   append_diagnostics(chunks, buf, construct, base)

@@ -225,6 +225,68 @@ describe("substitute-preview", function()
     assert.is_nil(float())
   end)
 
+  it("counts as lower bounds once the scan runs out of time", function()
+    vim.o.lines = 90
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("user\n"):rep(1500), "\n", { trimempty = true }))
+    local calls = 0
+    local function clock()
+      calls = calls + 1
+      return calls == 1 and 0 or 1e12
+    end
+
+    preview._update("%s/user/person/", clock)
+
+    local win = open_float()
+    assert.equal(20, #float_lines())
+    assert.same({ { " 1000+ matches on 1000+ lines " } }, vim.api.nvim_win_get_config(win).title)
+    assert.same({ { " 980+ more lines " } }, vim.api.nvim_win_get_config(win).footer)
+  end)
+
+  it("closes when the command line closes", function()
+    preview.setup()
+    preview._update("1,3s/user/person/")
+
+    vim.api.nvim_exec_autocmds("CmdlineLeave", { group = "SubstitutePreview", pattern = ":" })
+
+    assert.is_nil(float())
+  end)
+
+  it("gives the replacement the color the match had", function()
+    preview._update("1s/user/person/")
+
+    local added = find(0, function(mark)
+      return mark.virt_text ~= nil
+    end)
+    local hl = added and added.virt_text[1][2]
+    assert.equal("table", type(hl))
+    assert.is_true(vim.startswith(hl[1], "@variable"))
+    assert.equal("SubstitutePreviewAdd", hl[2])
+  end)
+
+  it("takes the row a hidden statusline frees", function()
+    vim.o.lines = 10
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("user\n"):rep(25), "\n", { trimempty = true }))
+    local laststatus = vim.o.laststatus
+    vim.o.laststatus = 0
+
+    preview._update("%s/user/person/")
+
+    vim.o.laststatus = laststatus
+    assert.equal(6, vim.api.nvim_win_get_height(open_float()))
+  end)
+
+  it("gives up a row to a shown tabline", function()
+    vim.o.lines = 10
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("user\n"):rep(25), "\n", { trimempty = true }))
+    local showtabline = vim.o.showtabline
+    vim.o.showtabline = 2
+
+    preview._update("%s/user/person/")
+
+    vim.o.showtabline = showtabline
+    assert.equal(4, vim.api.nvim_win_get_height(open_float()))
+  end)
+
   -- 'inccommand' previews only what's typed, so this types into a child Neovim.
   it("draws the key typed last, after 'inccommand' draws its own preview", function()
     local root = vim.fn.fnamemodify(assert(debug.getinfo(1, "S")).source:sub(2), ":p:h:h:h")

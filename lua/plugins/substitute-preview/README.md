@@ -21,6 +21,8 @@ A `\n`, which `:s` writes as a NUL, shows as `^@`.
 The title counts the matches and the lines they sit on. The float shows up to 20 changed
 lines at once, or fewer in an editor too short to fit them. Its footer counts every
 changed line that doesn't fit, including lines that long rows push out by wrapping.
+A scan that runs past 50 ms on one keystroke stops there, and the title and footer show
+what it found as lower bounds, such as `1000+ matches on 1000+ lines`.
 
 When nothing in the range matches, the float says `No matches in lines 6–18`. When Vim
 can't compile the pattern, it shows Vim's error instead, such as `E54: Unmatched \(`, until
@@ -72,7 +74,7 @@ Vim's own `substitute()` on each line twice, once wrapping each match in marker 
 once wrapping each replacement. The markers show where each match sits and what replaces
 it. Because Vim does the substituting, `&`, `\1`, and `\u` mean what they mean to `:s`.
 
-`syntax.lua` reads the colors tree-sitter gives the source lines, through the same
+`lua/helpers/treesitter.lua` reads the colors tree-sitter gives the source lines, through the same
 highlights queries and priorities Neovim's highlighter uses, and `init.lua` lays them over
 the copied lines as extmarks.
 
@@ -87,6 +89,6 @@ to be replaced, and `SubstitutePreviewAdd` its replacement.
 
 `tests/substitute-preview/parse_spec.lua` covers reading the command line and finding each
 line's changes. `tests/substitute-preview/init_spec.lua` covers the float's rows, marks,
-and colors, and its empty and error states. `tests/substitute-preview/syntax_spec.lua`
+and colors, and its empty and error states. `tests/helpers/treesitter_spec.lua`
 covers the colors falling back to plain text when a query fails. Run them with
 `mise run test tests/substitute-preview`.

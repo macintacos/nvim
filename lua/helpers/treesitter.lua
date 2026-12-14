@@ -1,10 +1,9 @@
--- A buffer's tree-sitter colors on some of its rows, read through the same
--- queries, ranges and priorities as Neovim's highlighter, so the preview can
--- paint copied lines the same.
+---Tree-sitter colors on some rows of a buffer, read through the same queries,
+---ranges and priorities as Neovim's highlighter, injected languages included.
 
 local M = {}
 
----@class substitute-preview.Color
+---@class helpers.treesitter.Color
 ---@field col integer
 ---@field end_col integer
 ---@field group string
@@ -14,7 +13,7 @@ local M = {}
 ---@param tree { query: vim.treesitter.Query, root: TSNode, lang: string, buf: integer }
 ---@param row integer 0-indexed
 ---@param width integer the row's length in bytes
----@return substitute-preview.Color[]
+---@return helpers.treesitter.Color[]
 local function row_colors(tree, row, width)
   local query, buf = tree.query, tree.buf
   local found = {}
@@ -39,7 +38,7 @@ end
 ---row. Empty when `buf` has no parser or a language's highlights query fails.
 ---@param buf integer
 ---@param rows integer[] 0-indexed, ascending.
----@return table<integer, substitute-preview.Color[]>
+---@return table<integer, helpers.treesitter.Color[]>
 function M.colors(buf, rows)
   local colors = {}
   if #rows == 0 then
