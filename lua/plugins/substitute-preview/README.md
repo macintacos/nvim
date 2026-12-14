@@ -5,20 +5,16 @@ will change, in the file's own colors. It replaces the split window `'inccommand
 Neovim draws that split as a plain buffer it gives no way to color, and the split never
 shows the text a substitute removes.
 
-```text
-╭ 6 matches on 6 lines ──────────────────────────────────────────╮
-│  6 ▏function M.display_name(userperson)                         │
-│  7 ▏  local first = userperson.first or "unknown"               │
-│ 16 ▏function M.greet(userperson)                                │
-╰─────────────────────────────────────────────── 3 more lines ───╯
-```
+![Neovim with ":'<,'>s/src/source/g" typed: a float titled "5 matches on 5 lines", across
+the foot of the editor, lists the lines it changes, each "src" struck through on a red band
+and followed by "source" on a green band](../../../assets/substitute-preview.png)
 
 ## The float
 
 Each row is one changed line: its line number in the file and the statuscolumn's `▏`,
 then the line as code, with each match struck through on a red band and its replacement
-after it in bold on a green band. In the sketch above, `user` is struck through and
-`person` follows it. The replacement takes the color the match had, so a renamed variable
+after it in bold on a green band. In the screenshot above, `src` is struck through and
+`source` follows it. The replacement takes the color the match had, so a renamed variable
 still reads as a variable. A replacement that breaks the line, such as `\r`, shows as
 `⏎`.
 
