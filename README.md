@@ -2,7 +2,7 @@
 
 ![Neovim in Rex, making a change to this repo](./assets/preview.gif)
 
-My Neovim 0.12 config. [My dotfiles](https://github.com/macintacos/dotfiles) pull it in as
+My Neovim 0.13 config. [My dotfiles](https://github.com/macintacos/dotfiles) pull it in as
 a [chezmoi](https://www.chezmoi.io/) external, so it keeps its own history. It runs in
 [Rex](https://www.superlogical.com/rex/docs), a terminal with its own agent multiplexer.
 

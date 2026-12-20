@@ -1,6 +1,6 @@
 # Brief
 
-This is a personal Neovim 0.12 config with one user, its owner. Its job is to make editing code fast while the UI stays quiet, so the code holds the attention.
+This is a personal Neovim 0.13 config with one user, its owner. Its job is to make editing code fast while the UI stays quiet, so the code holds the attention.
 
 ## Mode
 
