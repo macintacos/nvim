@@ -4,6 +4,7 @@ vim.opt.rtp:prepend(require("support.deps").path("mini.input"))
 require("mini.pick").setup()
 require("mini.input").setup()
 require("mini.icons").setup()
+require("plugins.mini-pickers.keys").install()
 
 local grep = require("plugins.mini-pickers.grep")
 local grep_state = require("plugins.mini-pickers.grep.state")

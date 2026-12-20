@@ -88,6 +88,41 @@ describe("check", function()
     assert.equal(3, pack_updates.update_count())
   end)
 
+  it("counts once, and reports nothing, when a forced re-check lands mid-check", function()
+    local saved_notify, notified = vim.notify, {}
+    vim.notify = function(msg)
+      table.insert(notified, msg)
+    end
+
+    pack_updates.check(true)
+    pack_updates.check(true)
+    local finished = finish()
+    vim.notify = saved_notify
+
+    assert.is_true(finished)
+    assert.equal(3, pack_updates.update_count())
+    assert.same({}, notified)
+  end)
+
+  it("reports a failed check instead of caching its count", function()
+    local saved_path, saved_notify = vim.env.PATH, vim.notify
+    local notified = {}
+    vim.notify = function(msg, level)
+      table.insert(notified, { msg = msg, level = level })
+    end
+    -- Without git on PATH, vim.system raises instead of returning an exit code.
+    vim.env.PATH = ""
+
+    pack_updates.check(true)
+    local finished = finish()
+    vim.env.PATH, vim.notify = saved_path, saved_notify
+
+    assert.is_true(finished)
+    assert.equal(1, #notified)
+    assert.equal(vim.log.levels.ERROR, notified[1].level)
+    assert.equal(0, vim.fn.filereadable(pack_updates._cache_path))
+  end)
+
   it("reuses a finished check's count instead of checking again", function()
     pack_updates.check(true)
     assert.is_true(finish())

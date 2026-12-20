@@ -5,16 +5,19 @@ local mc = require("helpers.multicursor")
 local map = require("helpers.mappings").map
 
 local function set_cursor_hl()
-  vim.api.nvim_set_hl(0, "MCursor", { reverse = true })
+  vim.api.nvim_set_hl(0, "MCursor", { link = "Cursor" })
 end
 set_cursor_hl()
--- Draws the extra cursors in reverse video, as multicursor.nvim did, in place of
--- the built-in search color. Fires on every colorscheme load, which resets the
--- group.
-vim.api.nvim_create_autocmd("ColorScheme", { callback = set_cursor_hl })
+-- Draws the extra cursors like the primary, in place of the built-in search
+-- color. Fires on every colorscheme load, which resets the group.
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("config.multicursor", {}),
+  callback = set_cursor_hl,
+})
 
----A mapping that calls `fn(...)` for the primary cursor alone. A mapping that
----moves the primary without adding or removing a cursor replays at every cursor.
+---Wrap `fn(...)` to run once, for the primary. Neovim replays a Lua mapping at
+---every cursor (`v:cascading`) when it moves the primary without adding or
+---removing a cursor.
 ---@param fn fun(...)
 ---@param ... any
 ---@return fun()
@@ -76,7 +79,22 @@ map("Open link under mouse, or toggle cursor", "n", "<C-LeftMouse>", function()
   vim.bo[vim.api.nvim_win_get_buf(vim.fn.getmousepos().winid)].follow = true
 end)
 
+map("Toggle Cursor", "n", "<C-q>", "Q")
 map("Toggle Cursor", "x", "<C-q>", "<Esc>Q")
+
+---Wrap `fn` to run only while the buffer has cursors, else to call `otherwise`.
+---@param fn fun()
+---@param otherwise? fun()
+---@return fun()
+local function when_active(fn, otherwise)
+  return function()
+    if mc.active() then
+      fn()
+    elseif otherwise then
+      otherwise()
+    end
+  end
+end
 
 ---A mapping that rotates through the cursors in `dir` while there are any, and
 ---is `key` otherwise.
@@ -84,18 +102,16 @@ map("Toggle Cursor", "x", "<C-q>", "<Esc>Q")
 ---@param dir 1|-1
 ---@return fun()
 local function rotate_or(key, dir)
-  return primary(function()
-    if mc.active() then
-      mc.rotate(dir)
-    else
-      vim.api.nvim_feedkeys(vim.v.count1 .. vim.keycode(key), "ni", false)
-    end
-  end)
+  return primary(when_active(function()
+    mc.rotate(dir)
+  end, function()
+    vim.api.nvim_feedkeys(vim.v.count1 .. vim.keycode(key), "ni", false)
+  end))
 end
 
 map("Move to Prev Cursor", "n", "<Left>", rotate_or("<Left>", -1))
 map("Move to Next Cursor", "n", "<Right>", rotate_or("<Right>", 1))
 -- `c` is free of the other <localleader> groups (mkdnflow's n/i/d/a/p,
 -- venv-selector's v).
-map("Delete Main Cursor", "n", "<localleader>cd", primary(mc.delete))
-map("Align Cursors", "n", "<localleader>ca", primary(mc.align))
+map("Delete Main Cursor", "n", "<localleader>cd", primary(when_active(mc.delete)))
+map("Align Cursors", "n", "<localleader>ca", primary(when_active(mc.align)))

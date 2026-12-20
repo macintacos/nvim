@@ -1,6 +1,6 @@
 -- Custom highlight groups, from the shared palette's roles.
 
--- Flash colors for yank/paste feedback (lua/helpers/operator_flash.lua). Copy flashes green
+-- Flash colors for yank/paste feedback (the flash autocmd in lua/config/autocmds.lua). Copy flashes green
 -- and paste flashes purple, so it's clear both where the region is and which
 -- operation just happened.
 ---@param p palette.Roles

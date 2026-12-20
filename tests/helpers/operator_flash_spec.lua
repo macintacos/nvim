@@ -18,12 +18,12 @@ end
 
 describe("operator_flash.fade", function()
   it("fades the flash's hue out of the background", function()
-    assert.same({ { bg = "#333333" }, { bg = "#1c1c1c" }, { bg = "#0d0d0d" } }, flash.fade(0xffffff, 0x000000))
+    assert.same({ { bg = "#333333" }, { bg = "#1c1c1c" }, { bg = "#0d0d0d" } }, flash._fade(0xffffff, 0x000000))
   end)
 
   it("is empty when either color has no background", function()
-    assert.same({}, flash.fade(nil, 0x000000))
-    assert.same({}, flash.fade(0xffffff, nil))
+    assert.same({}, flash._fade(nil, 0x000000))
+    assert.same({}, flash._fade(0xffffff, nil))
   end)
 end)
 

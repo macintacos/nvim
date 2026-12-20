@@ -5,7 +5,7 @@ local M = {}
 local SOLID_MS = 100
 local STEP_MS = 40
 -- Shares of the flash's hue mixed into the editor background. At 20%, every syntax
--- color holds 3:1 on the green and purple flashes in both themes.
+-- color holds at least 3.4:1, over the brief's 3:1 floor, on the green and purple flashes in both themes.
 local FADE = { 0.2, 0.11, 0.05 }
 
 ---@type table<string, uv.uv_timer_t>
@@ -17,7 +17,7 @@ local timers = {}
 ---@param flash_bg integer?
 ---@param editor_bg integer?
 ---@return vim.api.keyset.highlight[]
-function M.fade(flash_bg, editor_bg)
+function M._fade(flash_bg, editor_bg)
   if not (flash_bg and editor_bg) then
     return {}
   end
@@ -35,7 +35,7 @@ function M.region(group)
   local function bg(name)
     return vim.api.nvim_get_hl(0, { name = name, link = false }).bg
   end
-  local fade = M.fade(bg(group), bg("Normal"))
+  local fade = M._fade(bg(group), bg("Normal"))
   local frame_group = group .. "Frame"
 
   vim.api.nvim_set_hl(0, frame_group, { link = group })

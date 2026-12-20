@@ -184,6 +184,7 @@ Screen-level behaviour like this is invisible to the headless test suite, which 
 | `render.lua`    | The extmark namespace, the lazily-built highlight groups, and `show_paths`. |
 | `preview.lua`   | The side preview float, the list/preview split, and `attach`, which keeps any picker's preview float on its current item. |
 | `git.lua`       | `git_blame_line`.                                                        |
+| `keys.lua`      | `install`, which wraps `getcharstr()` so the preview and the grep selection see each key mini.pick reads while a picker is open. |
 
 Submodules are required on first use, so opening `:Pick files` never loads the LSP or git code.
 

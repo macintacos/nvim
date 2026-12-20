@@ -1,5 +1,6 @@
 vim.opt.rtp:prepend(require("support.deps").path("mini.pick"))
 require("mini.pick").setup()
+require("plugins.mini-pickers.keys").install()
 
 local preview = require("plugins.mini-pickers.preview")
 preview.setup()

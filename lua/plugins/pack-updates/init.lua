@@ -21,8 +21,11 @@ local SPINNER_FRAMES = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧",
 local SPINNER_INTERVAL_MS = 80
 local CACHE_PATH = vim.fn.stdpath("cache") .. "/pack-updates-cache.json"
 
----@type integer Number of plugins with a newer remote HEAD than the checked-out rev
+---@type integer Number of plugins whose remote ref differs from the checked-out rev
 local count = 0
+
+---@type vim.async.Task<integer...>? The running check, nil when idle
+local checking = nil
 
 ---@type integer Current spinner frame index (1-based)
 local spinner_idx = 1
@@ -139,7 +142,13 @@ end
 ---@param lookup PackUpdateLookup
 ---@return boolean
 local function has_update(lookup)
-  local result = vim.async.await(3, vim.system, { "git", "ls-remote", lookup.src, unpack(lookup.refs) }, {})
+  -- A stalled remote times out with code 124 rather than holding its slot forever.
+  local result = vim.async.await(
+    3,
+    vim.system,
+    { "git", "ls-remote", lookup.src, unpack(lookup.refs) },
+    { timeout = 30000 }
+  )
   if result.code ~= 0 then
     return false
   end
@@ -147,22 +156,29 @@ local function has_update(lookup)
   return remote_rev ~= nil and remote_rev ~= lookup.rev
 end
 
---- Look up every queued plugin, at most MAX_CONCURRENT at a time, adding each
---- one with an update to `count` as its lookup finishes.
+--- Count the queued plugins with an update, looking up at most MAX_CONCURRENT at a time.
 ---@async
 ---@param queue PackUpdateLookup[]
+---@return integer
 local function count_updates(queue)
   local slots = vim.async.semaphore(MAX_CONCURRENT)
-  for _, lookup in ipairs(queue) do
-    vim.async.run(function()
-      local updated = slots:with(function()
+  ---@type vim.async.Task<boolean...>[]
+  local lookups = vim.tbl_map(function(lookup)
+    return vim.async.run(function()
+      return slots:with(function()
         return has_update(lookup)
       end)
-      if updated then
-        count = count + 1
-      end
     end)
+  end, queue)
+  local n = 0
+  for _, task in ipairs(lookups) do
+    if
+      vim.async.await(task) --[[@as boolean]]
+    then
+      n = n + 1
+    end
   end
+  return n
 end
 
 -- Start the braille spinner animation in the statusline.
@@ -220,16 +236,31 @@ function M.check(force)
     end
   end
 
-  count = 0
   start_spinner()
 
   -- info = false skips the git calls vim.pack would run, and block on, for every plugin.
   local queue = build_queue(vim.pack.get(nil, { info = false }))
 
-  -- The task completes once every lookup it started has, in a fast context.
-  vim.async.run(count_updates, queue):on_complete(vim.schedule_wrap(function()
+  if checking then
+    checking:close()
+  end
+  local task = vim.async.run(count_updates, queue)
+  checking = task
+
+  -- on_complete may fire in a fast context. A check a newer one closed completes
+  -- too, and must leave the newer check's spinner and result alone.
+  task:on_complete(vim.schedule_wrap(function(err, n)
+    if checking ~= task then
+      return
+    end
+    checking = nil
     stop_spinner()
-    write_cache(count)
+    if err then
+      vim.notify("pack-updates: check failed: " .. tostring(err), vim.log.levels.ERROR)
+    else
+      count = n
+      write_cache(n)
+    end
     vim.cmd.redrawstatus()
   end))
 end

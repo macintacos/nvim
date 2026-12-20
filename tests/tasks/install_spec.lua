@@ -43,10 +43,15 @@ describe("mise run install", function()
     )
   end
 
-  local function run_task()
-    local result = vim
+  ---@return vim.SystemCompleted
+  local function task()
+    return vim
       .system({ root .. "/.mise/tasks/install" }, { cwd = sandbox, env = env, clear_env = true, text = true })
       :wait(60000)
+  end
+
+  local function run_task()
+    local result = task()
     assert.equal(0, result.code, result.stderr)
   end
 
@@ -88,5 +93,35 @@ describe("mise run install", function()
     assert.equal(0, vim.fn.isdirectory(plugin_dir("gone")))
     assert.equal(1, vim.fn.isdirectory(plugin_dir("foo")))
     assert.same({ "foo" }, vim.tbl_keys(read_lockfile().plugins))
+  end)
+
+  ---Assert the task fails and leaves foo and gone installed and locked.
+  local function assert_fails_keeping_plugins()
+    assert.are_not.equal(0, task().code)
+    assert.equal(1, vim.fn.isdirectory(plugin_dir("foo")))
+    assert.equal(1, vim.fn.isdirectory(plugin_dir("gone")))
+    local locked = vim.tbl_keys(read_lockfile().plugins)
+    table.sort(locked)
+    assert.same({ "foo", "gone" }, locked)
+  end
+
+  it("fails without deleting anything when the config raises before adding a plugin", function()
+    config_adds({ "foo", "gone" })
+    run_task()
+    local init = sandbox .. "/config/nvim/init.lua"
+    vim.fn.writefile(
+      { ("vim.pack.add({ %q }, { confirm = false })"):format(sandbox .. "/remote/foo"), "error('boom')" },
+      init
+    )
+
+    assert_fails_keeping_plugins()
+  end)
+
+  it("fails without deleting anything when the config has no init.lua", function()
+    config_adds({ "foo", "gone" })
+    run_task()
+    vim.fn.delete(sandbox .. "/config/nvim/init.lua")
+
+    assert_fails_keeping_plugins()
   end)
 end)

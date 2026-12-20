@@ -3,7 +3,23 @@
 
 set -euo pipefail
 
+# Acts on stdpath("config") and its lockfile, not the checkout this task runs from:
+# a worktree must never prune the shared plugin directory to its own plugin set.
+#
 # :packdel ++all deletes every plugin no vim.pack.add() registered while the config
-# loaded, so every add must run at startup. The bang skips the confirmation buffer,
-# which a headless Neovim cannot answer.
-nvim --headless -c "packdel ++all" -c "packupdate! ++lockfile" -c "quitall"
+# loaded, so every add must run at startup, and a boot that raised or registered no
+# plugin must stop before it. The check reads :messages, not v:errmsg, which also
+# holds errors plugins silence. The Lua quits only on success, so a failed check or
+# a raise falls through to cquit. The bang skips the confirmation buffer, which a
+# headless Neovim cannot answer.
+nvim --headless \
+	-c 'lua
+    local errored = vim.api.nvim_exec2("messages", { output = true }).output:find("E%d+:")
+    local added = vim.iter(vim.pack.get(nil, { info = false })):any(function(p) return p.active end)
+    if not errored and added then
+      local ok, err = pcall(vim.cmd, "packdel ++all")
+      assert(ok or err:find("E5809"), err) -- E5809: nothing to remove
+      vim.cmd("packupdate! ++lockfile")
+      vim.cmd("quitall")
+    end' \
+	-c "cquit 1"

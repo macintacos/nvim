@@ -4,7 +4,9 @@ The statusline shows how many installed plugins have upstream commits you haven'
 
 ## What it checks
 
-A plugin counts as outdated when its remote ref resolves to a different commit than the one checked out on disk. The check runs `git ls-remote` for each plugin through `vim.system()`, at most 10 at a time, so the editor stays responsive while it waits on the network. A plugin whose lookup fails, for example when you're offline, counts as current.
+A plugin counts as outdated when its remote ref resolves to a different commit than the one checked out on disk. The check runs `git ls-remote` for each plugin through `vim.system()`, at most 10 at a time, so the editor stays responsive while it waits on the network. A plugin whose lookup fails, for example when you're offline, counts as current, and so does one whose lookup runs past 30 seconds. If the check itself fails, for example when `git` isn't installed, it reports the error and caches nothing.
+
+A check started while another runs replaces it: the earlier check stops, and only the later one sets the count.
 
 The check covers every plugin `vim.pack.get()` lists, but only those whose remote ref it can name:
 
@@ -33,7 +35,7 @@ The root `init.lua` starts the check and registers the post-update re-check in a
 |---|---|---|
 | `check(force?)` | Starts the async check. `force` bypasses the cache. | root `init.lua`, `<leader>Pc` |
 | `recheck_on_update()` | Registers the `PackChanged` and `Progress` autocmds that re-check after an update. | root `init.lua` |
-| `update_count()` | Returns the number of outdated plugins. Each check restarts it at 0, so mid-check it counts only the plugins checked so far. | statusline |
+| `update_count()` | Returns the number of outdated plugins. Mid-check it still holds the previous check's result. | statusline |
 | `spinner_frame()` | Returns the current spinner frame, or `nil` when no check is running. | statusline |
 
 ## Tests
@@ -41,6 +43,8 @@ The root `init.lua` starts the check and registers the post-update re-check in a
 `tests/pack-updates/init_spec.lua` checks these behaviors:
 
 - Against a local git remote, the check counts the plugins whose branch, tag, or `HEAD` moved past their checkout, even when the lockfile lags the checkout, and skips version ranges, missing plugins, and remotes it can't reach. The spinner runs until it finishes.
+- A check started mid-check replaces it, so plugins aren't counted twice.
+- A check that fails reports the error and writes no cache.
 - The next check reuses a finished check's count.
 - A cache older than the lockfile at `'packlockfile'` is discarded, as is one that doesn't decode.
 - A batch that updated plugins triggers exactly one forced re-check.

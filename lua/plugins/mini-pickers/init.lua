@@ -8,6 +8,7 @@ local M = {}
 ---Register the customised pickers. Must run after `mini.pick` and `mini.extra`
 ---have been set up, since it writes into the registry they create.
 function M.setup()
+  require("plugins.mini-pickers.keys").install()
   require("plugins.mini-pickers.preview").setup()
 
   MiniPick.registry.files = function()

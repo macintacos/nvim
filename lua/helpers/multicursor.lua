@@ -23,8 +23,8 @@ local function drop()
 end
 
 ---The first line past `lnum` in `dir` long enough to reach display column
----`want`, so a column of cursors skips the blank and short lines it would fall
----off of.
+---`want`, so a column of cursors skips the lines too short to reach it. At the
+---first column every line reaches, blank ones included.
 ---@param lnum integer
 ---@param dir 1|-1
 ---@param want integer
@@ -182,8 +182,10 @@ function M.align()
       target = math.max(target, cursor.width)
     end
     for row, cursor in pairs(cursors) do
-      local pad = (" "):rep(target - cursor.width)
-      vim.api.nvim_buf_set_text(0, row, cursor.col, row, cursor.col, { pad })
+      if target > cursor.width then
+        local pad = (" "):rep(target - cursor.width)
+        vim.api.nvim_buf_set_text(0, row, cursor.col, row, cursor.col, { pad })
+      end
     end
     n = n + 1
     cursors = nth_cursors(n)

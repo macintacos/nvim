@@ -9,16 +9,29 @@ local M = {}
 ---@type table<string, fun(key: string)>
 local listeners = {}
 
--- Wrapped as this module loads, not when a listener arrives: pickers register
--- on MiniPickStart, once mini.pick already waits in a `getcharstr()` call, and
--- the key that call returns has to reach them too.
-local getcharstr = vim.fn.getcharstr
-vim.fn.getcharstr = function(...)
-  local key = getcharstr(...)
-  for _, fn in pairs(listeners) do
-    fn(key)
+local installed = false
+
+---Route every key mini.pick reads through the listeners. Call before any picker
+---opens: pickers register on MiniPickStart, once mini.pick already waits in a
+---`getcharstr()` call whose key has to reach them too. mini.pick looks up
+---`vim.fn.getcharstr` on every read; a caller that saved the function before
+---this wrap bypasses the listeners.
+function M.install()
+  if installed then
+    return
   end
-  return key
+  installed = true
+
+  local getcharstr = vim.fn.getcharstr
+  vim.fn.getcharstr = function(...)
+    local key = getcharstr(...)
+    if MiniPick and MiniPick.is_picker_active() then
+      for _, fn in pairs(listeners) do
+        fn(key)
+      end
+    end
+    return key
+  end
 end
 
 ---Register `fn` under `name` to see each key mini.pick reads, or drop the
