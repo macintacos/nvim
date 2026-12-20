@@ -230,9 +230,23 @@ end, 1500)
 -- Whether dap-view's panel, opened the way dap-view opens it, survives :only.
 local dap_view_probe = reporting([[
 (function()
+  require("helpers.dap").load()
   local buf = vim.api.nvim_create_buf(false, true)
   local win = vim.api.nvim_open_win(buf, false, { split = "below" })
   vim.bo[buf].filetype = "dap-view"
+  vim.cmd("only")
+  return vim.api.nvim_win_is_valid(win)
+end)()
+]])
+
+-- Whether a dap-view console survives :only when swapped into a window already open.
+local dap_console_probe = reporting([[
+(function()
+  require("helpers.dap").load()
+  local console = vim.api.nvim_create_buf(false, true)
+  vim.bo[console].filetype = "dap-view-term"
+  local win = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), false, { split = "below" })
+  vim.api.nvim_win_set_buf(win, console)
   vim.cmd("only")
   return vim.api.nvim_win_is_valid(win)
 end)()
@@ -537,6 +551,12 @@ describe("startup", function()
 
   it("keeps dap-view's panel open through :only", function()
     local seen = boot(dir, dap_view_probe)
+
+    assert.is_true(seen.value)
+  end)
+
+  it("keeps a dap-view console swapped into an open window through :only", function()
+    local seen = boot(dir, dap_console_probe)
 
     assert.is_true(seen.value)
   end)
