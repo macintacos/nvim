@@ -68,9 +68,9 @@ Style carries meaning that color alone doesn't:
 
 ## Feedback and motion
 
-A yank flashes the yanked region green, and a paste flashes the pasted region purple, so you see both where the text is and which operation ran (`lua/config/highlights.lua`).
+A yank flashes the yanked region green, and a paste flashes the pasted region purple, so you see both where the text is and which operation ran. The flash holds solid for 100 ms, then fades out over 120 ms: its band drops to a 20% tint of its hue, with the code's own colors showing on it, then to 11% and 5% before it clears (`lua/helpers/operator_flash.lua`). Every put flashes, smart-paste's included.
 
-Nothing animates: `vim.g.snacks_animate = false` in `plugin/snacks.lua` turns off every snacks animation, scrolling included.
+The flash's fade is the only animation. `vim.g.snacks_animate = false` in `plugin/snacks.lua` turns off every snacks animation, scrolling included.
 
 Background work shows a braille spinner while it runs, then states its result. The plugin-update check shows the spinner in the statusline, then the count of plugins with updates (`lua/plugins/pack-updates/`).
 

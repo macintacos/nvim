@@ -36,16 +36,17 @@ vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
   end,
 })
 
--- Briefly flash yanked text (copies only) to show what was just copied.
--- FlashYank is defined in lua/config/highlights.lua; paste feedback is handled
--- by the wrapper in plugin/smart-paste.lua. Gated to the "y" operator so that
--- deletes and changes (which also fire TextYankPost) don't flash.
--- Fires: after any yank/delete/change into a register.
-vim.api.nvim_create_autocmd("TextYankPost", {
-  group = augroup("highlight_yank"),
-  callback = function()
-    if vim.v.event.operator == "y" then
-      (vim.hl or vim.highlight).on_yank({ higroup = "FlashYank", timeout = 150 })
+-- Flash the text a yank or a put just touched, so you see where it is and which
+-- operation ran: FlashYank for a yank, FlashPaste for a put. Deletes and changes
+-- also fire TextYankPost, and don't flash.
+-- Fires: after every yank, delete, change, or put, smart-paste's included.
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
+  group = augroup("flash_operator"),
+  callback = function(event)
+    if event.event == "TextPutPost" then
+      require("helpers.operator_flash").region("FlashPaste")
+    elseif vim.v.event.operator == "y" then
+      require("helpers.operator_flash").region("FlashYank")
     end
   end,
 })

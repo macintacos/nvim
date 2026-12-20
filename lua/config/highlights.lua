@@ -1,9 +1,8 @@
 -- Custom highlight groups, from the shared palette's roles.
 
--- Flash colors for yank/paste feedback. Copy flashes green (FlashYank, used by
--- the TextYankPost autocmd in lua/config/autocmds.lua) and paste flashes purple
--- (FlashPaste, used by the paste wrapper in plugin/smart-paste.lua), so it's
--- clear both where the region is and which operation just happened.
+-- Flash colors for yank/paste feedback (lua/helpers/operator_flash.lua). Copy flashes green
+-- and paste flashes purple, so it's clear both where the region is and which
+-- operation just happened.
 ---@param p palette.Roles
 local function set_flash_hl(p)
   vim.api.nvim_set_hl(0, "FlashYank", { bg = p.green.base, fg = p.bg1 })

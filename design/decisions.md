@@ -2,6 +2,14 @@
 
 Each entry records one design decision: what was decided, why, and what it ruled out. Add new entries at the top.
 
+## 2026-12-20: The yank and paste flashes fade out
+
+A flash holds its solid band for 100 ms, then fades out over 120 ms. The fade takes three 40 ms steps, each about half the last: 20%, 11%, then 5% of the flash's hue mixed into the editor background, `bg1`. A static 150 ms flash was the alternative. It ends in a hard cut, so the highlight blinks off where the fade lets it recede. The fade changes only color and moves nothing on screen, so it isn't motion in the reduced-motion sense.
+
+The fade's band drops the flash's foreground, so the code's syntax colors show on it. At 20%, every syntax color holds at least 3.4:1 on both flashes in both themes, over the brief's 3:1 floor for text on a band. The solid flash draws its text in `bg1`, so fading its band while keeping that text would drop the text under the floor partway through.
+
+The fade is the UI's only animation. An action as frequent as a yank rarely earns one, but the fade is short, never blocks a key, and a second yank restarts it solid.
+
 ## 2026-12-14: A float replaces `'inccommand'`'s split for `:s`
 
 The lines a `:s` changes show in a float of their own, and `'inccommand'` drops to `nosplit`. Neovim draws the split as a plain buffer with no hook to color it, so it can't show syntax colors. It also marks only the new text, so the text a substitute removes never shows. Restyling the split was the alternative, and those two gaps ruled it out.
