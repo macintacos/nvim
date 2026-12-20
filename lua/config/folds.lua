@@ -291,7 +291,9 @@ function M.fold_imports(client, buf)
     vim.fn.foldlevel(1)
   end)
   vim.schedule(function()
-    vim.lsp.foldclose("imports", win)
+    if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
+      vim.lsp.foldclose("imports", win)
+    end
   end)
 end
 

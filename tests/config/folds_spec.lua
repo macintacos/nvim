@@ -154,6 +154,20 @@ describe("fold_imports", function()
     assert.equal(-1, vim.fn.foldclosed(8))
   end)
 
+  it("leaves a window alone that closed before its folds could close", function()
+    local client = start_server(buf, { foldingRangeProvider = true }, {
+      { startLine = 0, endLine = 1, kind = "imports" },
+    })
+    vim.cmd("split")
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd("wincmd p | enew")
+    vim.v.errmsg = ""
+    require("config.folds").fold_imports(client, buf)
+    vim.api.nvim_win_close(win, true)
+    vim.wait(100)
+    assert.equal("", vim.v.errmsg)
+  end)
+
   it("keeps the window's folds when the server serves no folding ranges", function()
     local client = start_server(buf, {}, {})
     require("config.folds").fold_imports(client, buf)
