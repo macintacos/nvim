@@ -5,8 +5,9 @@ local windows = require("helpers.windows")
 -- Unmap 'q'
 map("Unmap q", "n", "q", "<nop>")
 
--- Don't copy things you've pasted over
-map("No-yank paste", "v", "p", '"_dP')
+-- Don't copy things you've pasted over. smart-paste takes these keys over once it
+-- loads (plugin/smart-paste.lua) and keeps registers the same way.
+map("No-yank paste", "x", "p", "P")
 
 -- make 'Y' yank from current character to end of line
 map("Yank to Line End", "n", "Y", "y$")
