@@ -4,9 +4,9 @@ The statusline shows how many installed plugins have upstream commits you haven'
 
 ## What it checks
 
-A plugin counts as outdated when its remote ref resolves to a different commit than the one checked out on disk. The check runs `git ls-remote` for each plugin through `vim.system()`, at most 10 at a time, so the editor stays responsive while it waits on the network. A plugin whose lookup fails, for example when you're offline, counts as current, and so does one whose lookup runs past 30 seconds. If the check itself fails, for example when `git` isn't installed, it reports the error and caches nothing.
+A plugin counts as outdated when its remote ref resolves to a different commit than the one checked out on disk. The check runs `git ls-remote` for each plugin through `vim.system()`, at most 10 at a time, so the editor stays responsive while it waits on the network. A plugin whose lookup fails, for example when you're offline, counts as current, and so does one whose lookup runs past 30 seconds. If the check itself fails, for example when `git` isn't installed, it reports the error, caches nothing, and leaves the count at the previous check's result.
 
-A check started while another runs replaces it: the earlier check stops, and only the later one sets the count.
+A check started while another runs replaces it: the later check cancels the earlier one, and only the later one sets the count.
 
 The check covers every plugin `vim.pack.get()` lists, but only those whose remote ref it can name:
 
@@ -43,7 +43,7 @@ The root `init.lua` starts the check and registers the post-update re-check in a
 `tests/pack-updates/init_spec.lua` checks these behaviors:
 
 - Against a local git remote, the check counts the plugins whose branch, tag, or `HEAD` moved past their checkout, even when the lockfile lags the checkout, and skips version ranges, missing plugins, and remotes it can't reach. The spinner runs until it finishes.
-- A check started mid-check replaces it, so plugins aren't counted twice.
+- A check started mid-check replaces it, and only the later check sets the count.
 - A check that fails reports the error and writes no cache.
 - The next check reuses a finished check's count.
 - A cache older than the lockfile at `'packlockfile'` is discarded, as is one that doesn't decode.

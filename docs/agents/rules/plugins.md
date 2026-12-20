@@ -12,7 +12,7 @@ These rules cover `plugin/`, the `PackChanged` handler in `init.lua`, and `nvim-
 - Pass `vim.pack.add()` a URL, or a table whose `version` pins a branch, tag, or semver range: `{ src = "…", version = "stable" }` for the mini modules, `version = vim.version.range("1.x")` for blink.cmp. List plugins configured together in one call.
 - `vim.pack` writes `nvim-pack-lock.json`, so change a version in the spec, never in the lockfile.
 - `init.lua` points `'packlockfile'` at the lockfile beside itself, so a worktree booted with `nvim -u <worktree>/init.lua` reads and writes its own lockfile.
-- `mise run install` boots `stdpath("config")`, not the checkout it runs from, and acts on that config's lockfile. It deletes every plugin that no `vim.pack.add()` registered while the config loaded at startup (`:packdel ++all`). It then checks the rest out at the revisions `nvim-pack-lock.json` pins (`:packupdate! ++lockfile`). If the boot raised an error or registered no plugin, the task fails without deleting anything. Call `vim.pack.add()` at a plugin file's top level, never inside a callback or a deferred function, or the task deletes that plugin.
+- `mise run install` boots `stdpath("config")`, not the checkout it runs from, and acts on that config's lockfile. It deletes every plugin that no `vim.pack.add()` registered while the config loaded at startup (`:packdel ++all`). It then checks the rest out at the revisions that lockfile pins (`:packupdate! ++lockfile`). If the boot raised an error or registered no plugin, the task fails without deleting anything. Call `vim.pack.add()` at a plugin file's top level, never inside a callback or a deferred function, or the task deletes that plugin.
 
 ## Load tiers
 
