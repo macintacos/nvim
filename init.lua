@@ -1,3 +1,7 @@
+-- Lock plugins in the lockfile beside this init.lua, so a worktree booted with
+-- `nvim -u <worktree>/init.lua` reads and writes its own pins, not the main checkout's.
+vim.go.packlockfile = vim.fn.fnamemodify(assert(debug.getinfo(1, "S")).source:sub(2), ":p:h") .. "/nvim-pack-lock.json"
+
 vim.loader.enable()
 
 require("config.options")

@@ -240,6 +240,20 @@ vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
   end,
 })
 
+-- Let a window scroll past the end of its file or help page, so the last lines sit
+-- 'scrolloff' rows up like every other line. Floats and plugin lists stay off:
+-- their content fits the window, and scrolling would push their first rows out.
+-- WinNew catches a float opened on the buffer its origin window shows, which
+-- copies that window's value and fires no BufWinEnter.
+-- Fires: whenever a window opens or a buffer is shown in one.
+vim.api.nvim_create_autocmd({ "WinNew", "BufWinEnter" }, {
+  group = augroup("scrolloffpad"),
+  callback = function()
+    local reads = vim.list_contains({ "", "help" }, vim.bo.buftype)
+    vim.wo.scrolloffpad = (reads and vim.api.nvim_win_get_config(0).relative == "") and 1 or 0
+  end,
+})
+
 -- Sets cursorcolumn only in the windows that have focus. mini.files is left out:
 -- it conceals each line's path prefix, so the column lands right of the cursor.
 vim.api.nvim_create_autocmd({ "WinEnter", "BufEnter" }, {

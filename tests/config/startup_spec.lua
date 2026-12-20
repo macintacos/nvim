@@ -227,6 +227,32 @@ vim.defer_fn(function()
 end, 1500)
 ]]
 
+-- Whether dap-view's panel, opened the way dap-view opens it, survives :only.
+local dap_view_probe = reporting([[
+(function()
+  local buf = vim.api.nvim_create_buf(false, true)
+  local win = vim.api.nvim_open_win(buf, false, { split = "below" })
+  vim.bo[buf].filetype = "dap-view"
+  vim.cmd("only")
+  return vim.api.nvim_win_is_valid(win)
+end)()
+]])
+
+-- 'scrolloffpad' in a file's window, a help page's, a float's, and a scratch split's.
+local scrolloffpad_probe = reporting([[
+(function()
+  local pads = { file = vim.wo.scrolloffpad }
+  vim.cmd("help help")
+  pads.help = vim.wo.scrolloffpad
+  vim.api.nvim_open_win(vim.api.nvim_get_current_buf(), true, { relative = "editor", row = 1, col = 1, width = 20, height = 5 })
+  pads.float = vim.wo.scrolloffpad
+  vim.cmd("close")
+  vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), true, { split = "below" })
+  pads.scratch = vim.wo.scrolloffpad
+  return pads
+end)()
+]])
+
 -- Whether each yank, paste and link-hover feedback group draws a background.
 local feedback_probe = reporting([[
 vim.iter({ "FlashYank", "FlashPaste", "LinkHover", "LinkHoverIcon" }):fold({}, function(drawn, group)
@@ -507,6 +533,24 @@ describe("startup", function()
 
       assert.same({ shown = { "-- c" }, left = 0 }, seen.value)
     end)
+  end)
+
+  it("keeps dap-view's panel open through :only", function()
+    local seen = boot(dir, dap_view_probe)
+
+    assert.is_true(seen.value)
+  end)
+
+  it("locks plugins in the booted checkout's own lockfile", function()
+    local seen = boot(dir, reporting("vim.go.packlockfile"))
+
+    assert.equal(root .. "/nvim-pack-lock.json", seen.value)
+  end)
+
+  it("scrolls past the end of files and help pages, not floats or scratch splits", function()
+    local seen = boot(dir, scrolloffpad_probe)
+
+    assert.same({ file = 1, help = 1, float = 0, scratch = 0 }, seen.value)
   end)
 
   it("flashes yanks and pastes and tints a hovered link without a palette file", function()
