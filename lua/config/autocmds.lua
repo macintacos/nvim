@@ -22,12 +22,12 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- Auto-reload buffers that were modified outside Neovim.
--- External tools (git, formatters, build scripts) may change files on disk.
--- Without this, the buffer would silently go stale until a manual :edit.
--- Fires: when Neovim regains focus or a terminal job finishes.
+-- Reload buffers whose files a terminal job deleted and then recreated, such as a
+-- git checkout to a branch without the file and back. 'autoread's file watchers
+-- miss a recreated file, and Neovim checks timestamps itself only on FocusGained.
+-- Fires: when a terminal job finishes or you leave terminal mode.
 -- Skips nofile buffers (scratch, floating windows) that have no backing file.
-vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
+vim.api.nvim_create_autocmd({ "TermClose", "TermLeave" }, {
   group = augroup("checktime"),
   callback = function()
     if vim.o.buftype ~= "nofile" then
