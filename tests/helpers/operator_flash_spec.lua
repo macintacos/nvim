@@ -33,6 +33,7 @@ describe("operator_flash.region", function()
     vim.api.nvim_buf_set_lines(0, 0, -1, false, { "foo bar" })
     vim.api.nvim_set_hl(0, "Normal", { bg = "#000000", fg = "#eeeeee" })
     vim.api.nvim_set_hl(0, "FlashYank", { bg = "#ffffff", fg = "#000000" })
+    flash.set_fade_hl("FlashYank")
     vim.api.nvim_create_autocmd("TextYankPost", {
       group = vim.api.nvim_create_augroup("flash_spec", { clear = true }),
       callback = function()
@@ -69,5 +70,25 @@ describe("operator_flash.region", function()
     vim.api.nvim_feedkeys("yiw", "xt", false)
 
     assert.same({ group = "FlashYankFrame", bg = "#ffffff", fg = "#000000" }, drawn())
+  end)
+
+  it("leaves the frame group alone while a macro replays", function()
+    vim.api.nvim_set_hl(0, "FlashYankFrame", { bg = "#123456" })
+    vim.fn.setreg("q", "yiw")
+
+    vim.api.nvim_feedkeys("@q", "xt", false)
+
+    assert.same({ bg = 0x123456 }, vim.api.nvim_get_hl(0, { name = "FlashYankFrame" }))
+  end)
+end)
+
+describe("operator_flash.set_fade_hl", function()
+  it("defines the fade steps from the flash's current colors", function()
+    vim.api.nvim_set_hl(0, "Normal", { bg = "#000000" })
+    vim.api.nvim_set_hl(0, "FlashYank", { bg = "#ffffff" })
+
+    flash.set_fade_hl("FlashYank")
+
+    assert.same({ bg = 0x333333 }, vim.api.nvim_get_hl(0, { name = "FlashYankFade1" }))
   end)
 end)

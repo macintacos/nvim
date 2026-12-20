@@ -1,5 +1,12 @@
 -- Custom highlight groups, from the shared palette's roles.
 
+-- The fade steps after each flash, from the flash's and Normal's current colors.
+local function set_flash_fade_hl()
+  local flash = require("helpers.operator_flash")
+  flash.set_fade_hl("FlashYank")
+  flash.set_fade_hl("FlashPaste")
+end
+
 -- Flash colors for yank/paste feedback (the flash autocmd in lua/config/autocmds.lua). Copy flashes green
 -- and paste flashes purple, so it's clear both where the region is and which
 -- operation just happened.
@@ -7,6 +14,7 @@
 local function set_flash_hl(p)
   vim.api.nvim_set_hl(0, "FlashYank", { bg = p.green.base, fg = p.bg1 })
   vim.api.nvim_set_hl(0, "FlashPaste", { bg = p.purple.base, fg = p.bg1 })
+  set_flash_fade_hl()
 end
 
 -- Query matches in mini.pick: solid blocks in the list and the preview.
@@ -302,6 +310,7 @@ vim.api.nvim_create_autocmd("ColorScheme", {
     set_feedback_fallback_hl()
     local p = require("helpers.palette").active()
     if not p then
+      set_flash_fade_hl()
       return
     end
     set_groups(ui_groups(p, vim.o.background))

@@ -29,17 +29,29 @@ function M._fade(flash_bg, editor_bg)
   end, FADE)
 end
 
----Flash the text the current TextYankPost or TextPutPost event touched.
+---Define `<group>Fade1..n`, the steps a flash of `group` fades through, from its
+---current colors and Normal's. Call it again whenever either changes.
 ---@param group string The highlight group with the flash's colors.
-function M.region(group)
+function M.set_fade_hl(group)
   local function bg(name)
     return vim.api.nvim_get_hl(0, { name = name, link = false }).bg
   end
   local fade = M._fade(bg(group), bg("Normal"))
+  for step = 1, #FADE do
+    vim.api.nvim_set_hl(0, group .. "Fade" .. step, fade[step] or {})
+  end
+end
+
+---Flash the text the current TextYankPost or TextPutPost event touched.
+---@param group string The highlight group with the flash's colors.
+function M.region(group)
+  if vim.fn.reg_executing() ~= "" then
+    return
+  end
   local frame_group = group .. "Frame"
 
   vim.api.nvim_set_hl(0, frame_group, { link = group })
-  vim.hl.hl_op({ higroup = frame_group, timeout = SOLID_MS + STEP_MS * #fade })
+  vim.hl.hl_op({ higroup = frame_group, timeout = SOLID_MS + STEP_MS * #FADE })
 
   local timer = timers[group] or assert(vim.uv.new_timer())
   timers[group] = timer
@@ -49,8 +61,8 @@ function M.region(group)
     STEP_MS,
     vim.schedule_wrap(function()
       step = step + 1
-      if fade[step] then
-        vim.api.nvim_set_hl(0, frame_group, fade[step])
+      if step <= #FADE then
+        vim.api.nvim_set_hl(0, frame_group, { link = group .. "Fade" .. step })
       else
         timer:stop()
       end
