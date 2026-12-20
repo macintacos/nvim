@@ -547,6 +547,22 @@ describe("startup", function()
     assert.equal(root .. "/nvim-pack-lock.json", seen.value)
   end)
 
+  it("loads its own checkout in place of stdpath('config') when booted with -u alone", function()
+    -- A sandboxed stdpath("config"), which is never this checkout, even in the main one.
+    local env = vim.fn.environ()
+    env.XDG_CONFIG_HOME = dir .. "/xdg"
+    -- No plugin/ scripts, which add entries of their own ahead of the checkout.
+    local cmd =
+      { vim.v.progpath, "--headless", "-i", "NONE", "-n", "--cmd", "set noloadplugins", "-u", root .. "/init.lua" }
+    vim.list_extend(cmd, { "+lua io.stdout:write(vim.json.encode(vim.opt.rtp:get()))", "+qa!" })
+
+    local result = vim.system(cmd, { cwd = dir, env = env, clear_env = true, text = true }):wait(30000)
+
+    local rtp = vim.json.decode(result.stdout or "")
+    assert.same({ root, root .. "/after" }, { rtp[1], rtp[#rtp] }, result.stderr)
+    assert.is_false(vim.tbl_contains(rtp, dir .. "/xdg/nvim"))
+  end)
+
   it("scrolls past the end of files and help pages, not floats or scratch splits", function()
     local seen = boot(dir, scrolloffpad_probe)
 

@@ -292,3 +292,110 @@ describe("pack-pr picker.open", function()
     end))
   end)
 end)
+
+describe("pack-pr picker._apply (headless install)", function()
+  local git = require("support.git")
+  -- What the config's init.lua does first: load its own checkout in place of
+  -- stdpath("config"), and lock plugins beside itself.
+  local INIT = [[
+local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h")
+local config = vim.fn.stdpath("config")
+vim.opt.rtp:remove(config)
+vim.opt.rtp:remove(config .. "/after")
+vim.opt.rtp:prepend(root)
+vim.opt.rtp:append(root .. "/after")
+vim.go.packlockfile = root .. "/nvim-pack-lock.json"]]
+  ---@type string, string, string, string, string, string
+  local sandbox, src, bare, feat, main, worktree
+  ---@type table
+  local saved
+
+  ---@param path string
+  ---@return string
+  local function read(path)
+    return table.concat(vim.fn.readfile(path), "\n")
+  end
+
+  ---Write a config at `dir` whose plugin/x.lua adds the sandbox plugin on its default branch.
+  ---@param dir string
+  local function config(dir)
+    vim.fn.mkdir(dir .. "/plugin", "p")
+    vim.fn.writefile(vim.split(INIT, "\n"), dir .. "/init.lua")
+    vim.fn.writefile({ bare }, dir .. "/plugin/x.lua")
+  end
+
+  before_each(function()
+    sandbox = vim.fn.tempname()
+    local remote = sandbox .. "/remote/x.nvim"
+    vim.fn.mkdir(remote, "p")
+    git.init_repo("main", remote)
+    git.git({ "checkout", "-q", "-b", "feat" }, remote)
+    vim.fn.writefile({ "feat" }, remote .. "/feat.txt")
+    feat = git.commit("feat", remote)
+    git.git({ "checkout", "-q", "main" }, remote)
+    src = "file://" .. remote
+    -- confirm = false: the headless install's first add of the plugin has nobody to ask.
+    bare = ("vim.pack.add({ %q }, { confirm = false })"):format(src)
+
+    -- The main checkout is stdpath("config"), as ~/.config/nvim is.
+    main = sandbox .. "/xdg/nvim"
+    worktree = sandbox .. "/worktree"
+    config(main)
+    config(worktree)
+
+    saved = {
+      config_home = vim.env.XDG_CONFIG_HOME,
+      data_home = vim.env.XDG_DATA_HOME,
+      packlockfile = vim.go.packlockfile,
+      confirm = vim.fn.confirm,
+      notify = vim.notify,
+    }
+    vim.env.XDG_CONFIG_HOME = sandbox .. "/xdg"
+    vim.env.XDG_DATA_HOME = sandbox .. "/data"
+    vim.fn.confirm = function()
+      return 2
+    end
+    vim.notify = function() end
+  end)
+
+  after_each(function()
+    vim.env.XDG_CONFIG_HOME, vim.env.XDG_DATA_HOME = saved.config_home, saved.data_home
+    vim.go.packlockfile = saved.packlockfile
+    vim.fn.confirm, vim.notify = saved.confirm, saved.notify
+    vim.fn.delete(sandbox, "rf")
+  end)
+
+  ---Choose x.nvim's feat branch in a Neovim whose init.lua is `root`'s.
+  ---@param root string
+  local function choose_feat(root)
+    vim.go.packlockfile = root .. "/nvim-pack-lock.json"
+    local entry = {
+      repo = "o/x.nvim",
+      src = src,
+      name = "x.nvim",
+      spec_file = "plugin/x.lua",
+      path = sandbox .. "/data/nvim/site/pack/core/opt/x.nvim",
+    }
+    vim.async.run(picker._apply, entry, "feat"):wait(30000)
+  end
+
+  ---Assert that the feat branch is tracked and locked in `booted`'s config, and `other`'s is untouched.
+  ---@param booted string
+  ---@param other string
+  local function assert_switched(booted, other)
+    assert.is_truthy(read(booted .. "/plugin/x.lua"):find('version = "feat"', 1, true))
+    assert.equal(feat, vim.json.decode(read(booted .. "/nvim-pack-lock.json")).plugins["x.nvim"].rev)
+    assert.equal(bare, read(other .. "/plugin/x.lua"))
+    assert.equal(0, vim.fn.filereadable(other .. "/nvim-pack-lock.json"))
+  end
+
+  it("switches the worktree's config when Neovim booted from a worktree", function()
+    choose_feat(worktree)
+    assert_switched(worktree, main)
+  end)
+
+  it("switches stdpath('config') when Neovim booted from it", function()
+    choose_feat(main)
+    assert_switched(main, worktree)
+  end)
+end)

@@ -1,15 +1,17 @@
 local install = require("plugins.pack-pr.install")
 
 describe("pack-pr install._update_cmd", function()
-  it("runs a headless, ShaDa-less nvim that force-updates the plugin and quits", function()
+  it("runs a headless, ShaDa-less nvim booted from root that force-updates the plugin and quits", function()
     assert.same({
       vim.v.progpath,
       "--headless",
       "-i",
       "NONE",
+      "-u",
+      "/wt/init.lua",
       '+lua vim.pack.update({ "x.nvim" }, { force = true })',
       "+qa!",
-    }, install._update_cmd("x.nvim"))
+    }, install._update_cmd("x.nvim", "/wt"))
   end)
 end)
 
@@ -53,7 +55,7 @@ describe("pack-pr install.run", function()
   ---Run `install.run` for `entry` in a task and return its verdict.
   ---@param branch string?
   local function run(branch)
-    return vim.async.run(install.run, entry, branch):wait()
+    return vim.async.run(install.run, entry, branch, "/wt"):wait()
   end
 
   it("updates, then verifies at entry.path, and reports the verdict", function()
@@ -63,7 +65,7 @@ describe("pack-pr install.run", function()
       cb({ code = 0, stdout = "abc\nabc\n" })
     end)
     local ok = run("feat")
-    assert.same(install._update_cmd("x.nvim"), calls[1])
+    assert.same(install._update_cmd("x.nvim", "/wt"), calls[1])
     assert.same(install._verify_cmd("/p", "feat"), calls[2])
     assert.is_true(ok)
   end)
