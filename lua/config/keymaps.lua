@@ -81,7 +81,7 @@ map("Indent line", "n", ">", ">>")
 -- 'follow' back on or clears them, as multicursor.nvim's <Esc> did.
 map("Escape and Clear hlsearch", { "i", "n", "s" }, "<esc>", function()
   vim.cmd("noh")
-  local mc = require("helpers.multicursor")
+  local mc = require("plugins.multicursor")
   if vim.fn.mode() == "n" and mc.active() then
     mc.escape()
     return ""
@@ -163,7 +163,7 @@ end)
 map("Jump to Next Empty", "n", "}", "}zz")
 map("Jump to Prev Empty", "n", "{", "{zz")
 
--- Ctrl-hover marks what a ctrl-click would open (plugin/multicursor.lua).
+-- Ctrl-hover marks what a ctrl-click would open (plugin/local/multicursor.lua).
 local links = require("helpers.links")
 map("Highlight link under mouse", "n", "<C-MouseMove>", links.hover)
 map("Clear link highlight", "n", "<MouseMove>", links.unhover)
