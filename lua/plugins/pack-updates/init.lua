@@ -1,8 +1,8 @@
 --- Asynchronous plugin update checker for vim.pack.
 ---
 --- Compares the checked-out revision of each plugin vim.pack manages against
---- its remote ref using `git ls-remote`. All network calls run in libuv's
---- thread pool via `vim.system()` — zero impact on the main loop.
+--- its remote ref using `git ls-remote`. The network calls run off the main
+--- loop via `vim.system()`; only their result callbacks run on it.
 ---
 --- Results are cached to disk for 24 hours. The cache is invalidated
 --- when the lock file is modified (e.g. after `vim.pack.update()`),
