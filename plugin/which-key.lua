@@ -645,17 +645,17 @@ vim.schedule(function()
       { "<leader>P", group = "plugins", icon = { icon = "󰏗", color = "azure" } },
       { "<leader>Pp", icon = { icon = "󰘬", color = "azure" } },
       { "<leader>Pc", function() require("plugins.pack-updates").check(true) end, desc = "Check for Updates", icon = { icon = "󰍉", color = "azure" } },
-      { "<leader>Pu", function() vim.pack.update() end, desc = "Update Plugins", icon = { icon = "󰚰", color = "azure" } },
-      { "<leader>PU", function() vim.pack.update(nil, { force = true }) end, desc = "Update Plugins (force, no confirm)", icon = { icon = "󰇚", color = "azure" } },
-      { "<leader>Ps", function() vim.pack.update(nil, { offline = true }) end, desc = "Show Plugin Status", icon = { icon = "󰋼", color = "azure" } },
-      { "<leader>Pr", function() vim.pack.update(nil, { target = "lockfile" }) end, desc = "Restore to Lockfile", icon = { icon = "󰁯", color = "azure" } },
+      { "<leader>Pu", Cmd("packupdate"), desc = "Update Plugins", icon = { icon = "󰚰", color = "azure" } },
+      { "<leader>PU", Cmd("packupdate!"), desc = "Update Plugins (force, no confirm)", icon = { icon = "󰇚", color = "azure" } },
+      { "<leader>Ps", Cmd("packupdate ++offline"), desc = "Show Plugin Status", icon = { icon = "󰋼", color = "azure" } },
+      { "<leader>Pr", Cmd("packupdate ++lockfile"), desc = "Restore to Lockfile", icon = { icon = "󰁯", color = "azure" } },
       { "<leader>Ph", Cmd("checkhealth vim.pack"), desc = "Health Check", icon = { icon = "󰗶", color = "azure" } },
       { "<leader>Pd",
         function()
           -- vim.pack.del() requires an explicit list of names; gather the plugins
           -- on disk that no vim.pack.add() references this session (active == false).
           local unused = vim.tbl_map(function(p) return p.spec.name end,
-            vim.tbl_filter(function(p) return not p.active end, vim.pack.get()))
+            vim.tbl_filter(function(p) return not p.active end, vim.pack.get(nil, { info = false })))
           if #unused == 0 then
             vim.notify("No unused plugins to remove", vim.log.levels.INFO)
             return
