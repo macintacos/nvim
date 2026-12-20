@@ -30,7 +30,13 @@ local function set_statusline_highlights()
   end
   vim.api.nvim_set_hl(0, "MiniStatuslinePackUpdates", { fg = p.green.base, bg = p.bg0 })
 end
-vim.api.nvim_create_autocmd("ColorScheme", { callback = set_statusline_highlights })
+
+-- Repaints the statusline pills on every ColorScheme, which clears custom groups
+-- and fires on a 'background' flip too.
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("statusline_colors", { clear = true }),
+  callback = set_statusline_highlights,
+})
 
 -- Custom statusline section: shows a braille spinner while checking
 -- for plugin updates, then icon + count when updates are available.

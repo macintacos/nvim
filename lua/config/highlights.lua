@@ -296,6 +296,7 @@ end
 -- 'background' flip, which reloads it. Without a palette file the scheme's own
 -- groups stand.
 vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("config_highlights", { clear = true }),
   pattern = "dracula-pro",
   callback = function()
     set_feedback_fallback_hl()

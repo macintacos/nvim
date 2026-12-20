@@ -61,6 +61,7 @@ vim.api.nvim_set_decoration_provider(vim.api.nvim_create_namespace("MiniStatusco
 -- the line numbers of the base it compares against, and narrowing it again would
 -- have the two take turns on every edit.
 vim.api.nvim_create_autocmd({ "BufWinEnter", "TextChanged", "TextChangedI" }, {
+  group = vim.api.nvim_create_augroup("statuscolumn_width", { clear = true }),
   callback = function(args)
     local width = require("helpers.statuscolumn").numberwidth(vim.api.nvim_buf_line_count(args.buf))
     local entered = args.event == "BufWinEnter"
@@ -106,4 +107,7 @@ end
 -- Re-apply on ColorScheme because setting a colorscheme clears custom groups and
 -- mini.statuscolumn's own ColorScheme handler then restores its default link.
 -- Registered after setup() so it runs after that handler.
-vim.api.nvim_create_autocmd("ColorScheme", { callback = set_statuscolumn_hl })
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("statuscolumn_colors", { clear = true }),
+  callback = set_statuscolumn_hl,
+})
