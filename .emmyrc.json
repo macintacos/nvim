@@ -30,7 +30,7 @@
       ".tests/deps/mini.statusline",
       ".tests/deps/mkdnflow.nvim",
       ".tests/deps/multicursor.nvim",
-      ".tests/deps/nvim-bqf",
+      { "path": ".tests/deps/nvim-bqf", "ignoreGlobs": ["tests/**"] },
       ".tests/deps/nvim-dap",
       ".tests/deps/nvim-dap-view",
       ".tests/deps/nvim-lint",
