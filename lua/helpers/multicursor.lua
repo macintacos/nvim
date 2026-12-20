@@ -29,7 +29,7 @@ end
 ---@param dir 1|-1
 ---@param want integer
 ---@return integer?
-local function reaching(lnum, dir, want)
+local function next_line_reaching(lnum, dir, want)
   local last = vim.api.nvim_buf_line_count(0)
   repeat
     lnum = lnum + dir
@@ -43,7 +43,7 @@ end
 function M.line(dir)
   for _ = 1, vim.v.count1 do
     local lnum = vim.fn.line(".")
-    local target = reaching(lnum, dir, vim.fn.virtcol(".", true)[1] --[[@as integer]])
+    local target = next_line_reaching(lnum, dir, vim.fn.virtcol(".", true)[1] --[[@as integer]])
     if not target then
       break
     end
@@ -191,9 +191,9 @@ function M.align()
     cursors = nth_cursors(n)
   end
 
-  local moved = vim.api.nvim_buf_get_extmark_by_id(0, align_ns, primary, {})
+  local primary_pos = vim.api.nvim_buf_get_extmark_by_id(0, align_ns, primary, {})
   vim.api.nvim_buf_clear_namespace(0, align_ns, 0, -1)
-  vim.api.nvim_win_set_cursor(0, { moved[1] + 1, moved[2] })
+  vim.api.nvim_win_set_cursor(0, { primary_pos[1] + 1, primary_pos[2] })
 end
 
 ---What `<Esc>` does while cursors are active, as in multicursor.nvim: turn
