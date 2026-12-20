@@ -45,7 +45,7 @@ An authenticated `gh` on `PATH`. If `gh` is not on `PATH`, `:PackPR` shows an er
 - `prs_spec`: PR parsing and `gh` aggregation.
 - `spec_spec`: spec rewriting.
 - `install_spec`: the headless install commands and their verification.
-- `picker_spec`: picker item-building, the row layout, and an integration test of the spec-file round-trip.
+- `picker_spec`: picker item-building, the row layout, an integration test of the spec-file round-trip, and choosing a row in a real mini.pick picker.
 - `init_spec`: `setup`, discovery through `registry()`, and the `:PackPR` / `<leader>Pp` wiring.
 
 Run them with `mise run test tests/pack-pr/`.

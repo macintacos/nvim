@@ -1,3 +1,6 @@
+vim.opt.rtp:prepend(require("support.deps").path("mini.pick"))
+require("mini.pick").setup()
+
 local picker = require("plugins.pack-pr.picker")
 
 describe("pack-pr picker._build_items", function()
@@ -107,6 +110,12 @@ describe("pack-pr picker._apply (integration)", function()
     return table.concat(vim.fn.readfile(tmp), "\n")
   end
 
+  ---@param e pack-pr.Repo
+  ---@param branch string?
+  local function apply(e, branch)
+    vim.async.run(picker._apply, e, branch):wait()
+  end
+
   before_each(function()
     tmp = vim.fn.tempname() .. ".lua"
     saved = {
@@ -118,14 +127,14 @@ describe("pack-pr picker._apply (integration)", function()
     }
     notified, installed, confirmed, cmds, writes, during_install = {}, nil, false, {}, 0, nil
     install_succeeds, restart_answer = true, 1
-    install.run = function(e, branch, cb)
+    install.run = function(e, branch)
       installed = { name = e.name, branch = branch }
       -- Each test assigns this after before_each has built the closure.
       ---@cast during_install (fun())?
       if during_install then
         during_install()
       end
-      cb(install_succeeds, not install_succeeds and "boom" or nil)
+      return install_succeeds, not install_succeeds and "boom" or nil
     end
     vim.fn.writefile = function(...)
       writes = writes + 1
@@ -156,7 +165,7 @@ describe("pack-pr picker._apply (integration)", function()
 
   it("rewrites a bare spec to the PR branch, installs it, and restarts on Yes", function()
     vim.fn.writefile({ "-- header", 'vim.pack.add({ "https://github.com/o/a" })' }, tmp)
-    picker._apply(entry(), "my-branch")
+    apply(entry(), "my-branch")
     assert.is_truthy(read():find('{ src = "https://github.com/o/a", version = "my-branch" }', 1, true))
     assert.same({ name = "a", branch = "my-branch" }, installed)
     assert.same({ "restart +confirm\\ qall" }, cmds)
@@ -165,7 +174,7 @@ describe("pack-pr picker._apply (integration)", function()
   it("leaves Neovim running and says so when the restart is declined", function()
     vim.fn.writefile({ 'vim.pack.add({ "https://github.com/o/a" })' }, tmp)
     restart_answer = 2
-    picker._apply(entry(), "b")
+    apply(entry(), "b")
     assert.same({}, cmds)
     assert.equal(2, #notified)
     assert.is_truthy(assert(notified[2]).msg:find("restart to load", 1, true))
@@ -175,7 +184,7 @@ describe("pack-pr picker._apply (integration)", function()
     local original = { 'vim.pack.add({ "https://github.com/o/a" })' }
     vim.fn.writefile(original, tmp)
     install_succeeds = false
-    picker._apply(entry(), "b")
+    apply(entry(), "b")
     assert.equal(original[1], read())
     assert.is_false(confirmed)
     assert.same({}, cmds)
@@ -188,13 +197,13 @@ describe("pack-pr picker._apply (integration)", function()
     during_install = function()
       saved.writefile({ "-- edited" }, tmp)
     end
-    picker._apply(entry(), "b")
+    apply(entry(), "b")
     assert.equal("-- edited", read())
   end)
 
   it("resets a table-form spec to the default branch and restarts on Yes", function()
     vim.fn.writefile({ 'vim.pack.add({ { src = "https://github.com/o/a", version = "old" } })' }, tmp)
-    picker._apply(entry(), nil)
+    apply(entry(), nil)
     assert.is_truthy(read():find('vim.pack.add({ "https://github.com/o/a" })', 1, true))
     assert.same({ name = "a" }, installed)
     assert.same({ "restart +confirm\\ qall" }, cmds)
@@ -204,7 +213,7 @@ describe("pack-pr picker._apply (integration)", function()
     vim.fn.writefile({ 'vim.pack.add({ "https://github.com/o/a" })' }, tmp)
     writes = 0
     install_succeeds = false
-    picker._apply(entry(), nil)
+    apply(entry(), nil)
     assert.same({ name = "a" }, installed)
     assert.equal(0, writes)
   end)
@@ -213,7 +222,7 @@ describe("pack-pr picker._apply (integration)", function()
     vim.fn.writefile({ 'vim.pack.add({ "https://github.com/other/repo" })' }, tmp)
     local e = entry()
     e.src = "https://github.com/not/here"
-    picker._apply(e, "b")
+    apply(e, "b")
     assert.is_truthy(assert(notified[1]).msg:find("no spec"))
     assert.is_nil(installed)
   end)
@@ -221,8 +230,65 @@ describe("pack-pr picker._apply (integration)", function()
   it("aborts with an error when the spec file is missing", function()
     local e = entry()
     e.spec_file = "/no/such/pack-pr-test-dir/file.lua"
-    picker._apply(e, "b")
+    apply(e, "b")
     assert.is_nil(installed)
     assert.is_truthy(assert(notified[1]).msg:find("not found"))
+  end)
+end)
+
+describe("pack-pr picker.open", function()
+  local install = require("plugins.pack-pr.install")
+  local prs = require("plugins.pack-pr.prs")
+  ---@type string
+  local tmp
+  ---@type table
+  local saved
+  ---@type boolean
+  local asked
+
+  before_each(function()
+    tmp = vim.fn.tempname() .. ".lua"
+    vim.fn.writefile({ 'vim.pack.add({ "https://github.com/o/a" })' }, tmp)
+    saved = { executable = vim.fn.executable, confirm = vim.fn.confirm, notify = vim.notify }
+    asked = false
+    vim.fn.executable = function(name)
+      return name == "gh" and 1 or saved.executable(name)
+    end
+    vim.fn.confirm = function()
+      asked = true
+      return 2
+    end
+    vim.notify = function() end
+    prs._set_runner(function(_, cb)
+      cb({ code = 0, stdout = "[]", stderr = "" })
+    end)
+    -- Answers on a later tick, as a spawned process does.
+    install._set_runner(function(_, cb)
+      vim.schedule(function()
+        cb({ code = 0, stdout = "abc\nabc\n" })
+      end)
+    end)
+  end)
+
+  after_each(function()
+    vim.fn.executable, vim.fn.confirm, vim.notify = saved.executable, saved.confirm, saved.notify
+    prs._reset()
+    install._reset()
+    vim.fn.delete(tmp)
+  end)
+
+  it("installs the chosen row after the picker closes, then offers the restart", function()
+    local repos = { { repo = "o/a", src = "https://github.com/o/a", name = "a", spec_file = tmp, path = "/p" } }
+    require("support.pick").drive(function()
+      picker.open(repos)
+    end, {
+      function()
+        vim.api.nvim_input("<CR>")
+      end,
+    })
+
+    assert.is_true(vim.wait(2000, function()
+      return asked
+    end))
   end)
 end)

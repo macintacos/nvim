@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-#MISE description="Update Neovim plugins via vim.pack"
+#MISE description="Install the plugins the config adds at their locked revisions, and delete the rest"
 
 set -euo pipefail
 
-nvim --headless -c "lua vim.pack.update()" -c "quitall"
+# :packdel ++all deletes every plugin no vim.pack.add() registered while the config
+# loaded, so every add must run at startup. The bang skips the confirmation buffer,
+# which a headless Neovim cannot answer.
+nvim --headless -c "packdel ++all" -c "packupdate! ++lockfile" -c "quitall"

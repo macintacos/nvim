@@ -210,6 +210,7 @@ end
 
 ---Apply a selection: rewrite the entry's spec file to track `branch` (or the
 ---default branch when nil) if needed, install it headlessly, then offer a restart.
+---@async
 ---@param entry pack-pr.Repo
 ---@param branch string?
 function M._apply(entry, branch)
@@ -229,17 +230,18 @@ function M._apply(entry, branch)
   end
   local target = branch or "its default branch"
   vim.notify(("pack-pr: installing %s for %s…"):format(target, entry.name), vim.log.levels.INFO)
-  install.run(entry, branch, function(ok, reason)
-    if not ok then
-      -- Only undo our own rewrite; a later edit or selection may own the file now.
-      if changed and table.concat(vim.fn.readfile(path), "\n") == rewritten then
-        vim.fn.writefile(vim.split(original, "\n"), path)
-      end
-      vim.notify(("pack-pr: %s did not reach %s: %s"):format(entry.name, target, reason), vim.log.levels.ERROR)
-      return
+
+  local ok, reason = install.run(entry, branch)
+  if not ok then
+    -- Only undo our own rewrite; a later edit or selection may own the file now.
+    if changed and table.concat(vim.fn.readfile(path), "\n") == rewritten then
+      vim.fn.writefile(vim.split(original, "\n"), path)
     end
-    offer_restart(entry.name, target)
-  end)
+    vim.notify(("pack-pr: %s did not reach %s: %s"):format(entry.name, target, reason), vim.log.levels.ERROR)
+    return
+  end
+
+  offer_restart(entry.name, target)
 end
 
 ---Open the PR-branch picker: gather open PRs across `repos`, present them (plus
@@ -293,7 +295,7 @@ function M.open(repos)
           if not item then
             return
           end
-          M._apply(item.entry, item.branch)
+          vim.async.run(M._apply, item.entry, item.branch):raise_on_error()
         end,
       },
     })

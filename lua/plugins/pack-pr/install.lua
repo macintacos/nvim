@@ -47,23 +47,22 @@ local runner = default_runner
 
 ---Install the version `entry`'s spec file now names in a headless Nvim, then
 ---report whether HEAD reached `branch` (the default branch when nil).
+---@async
 ---@param entry pack-pr.Repo
 ---@param branch string? Must match the spec file: the ref to verify, nil for the default branch.
----@param cb fun(ok: boolean, reason: string?) `reason` says why when not `ok`.
-function M.run(entry, branch, cb)
+---@return boolean ok
+---@return string? reason Why not, when not `ok`.
+function M.run(entry, branch)
   -- The child exits 0 even when vim.pack's update fails, so only the rev-parse decides.
-  runner(M._update_cmd(entry.name), function()
-    runner(M._verify_cmd(entry.path, branch), function(res)
-      if res.code ~= 0 then
-        cb(false, branch and ("origin/%s not found (fork PR?)"):format(branch) or "origin/HEAD not found")
-      elseif M._verified(res) then
-        cb(true)
-      else
-        -- A forced vim.pack.update reports per-plugin errors only in its log.
-        cb(false, "see " .. vim.fs.joinpath(vim.fn.stdpath("log") --[[@as string]], "nvim-pack.log"))
-      end
-    end)
-  end)
+  vim.async.await(2, runner, M._update_cmd(entry.name))
+  local res = vim.async.await(2, runner, M._verify_cmd(entry.path, branch))
+  if res.code ~= 0 then
+    return false, branch and ("origin/%s not found (fork PR?)"):format(branch) or "origin/HEAD not found"
+  elseif not M._verified(res) then
+    -- A forced vim.pack.update reports per-plugin errors only in its log.
+    return false, "see " .. vim.fs.joinpath(vim.fn.stdpath("log") --[[@as string]], "nvim-pack.log")
+  end
+  return true
 end
 
 ---Override the process runner (test seam).

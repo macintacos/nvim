@@ -50,30 +50,29 @@ describe("pack-pr install.run", function()
     install._reset()
   end)
 
+  ---Run `install.run` for `entry` in a task and return its verdict.
+  ---@param branch string?
+  local function run(branch)
+    return vim.async.run(install.run, entry, branch):wait()
+  end
+
   it("updates, then verifies at entry.path, and reports the verdict", function()
     local calls = {}
     install._set_runner(function(cmd, cb)
       calls[#calls + 1] = cmd
       cb({ code = 0, stdout = "abc\nabc\n" })
     end)
-    local verdict
-    install.run(entry, "feat", function(ok)
-      verdict = ok
-    end)
+    local ok = run("feat")
     assert.same(install._update_cmd("x.nvim"), calls[1])
     assert.same(install._verify_cmd("/p", "feat"), calls[2])
-    assert.is_true(verdict)
+    assert.is_true(ok)
   end)
 
   local function run_with(res, branch)
     install._set_runner(function(_, cb)
       cb(res)
     end)
-    local verdict, reason
-    install.run(entry, branch, function(ok, why)
-      verdict, reason = ok, why
-    end)
-    return verdict, reason
+    return run(branch)
   end
 
   it("points at the vim.pack log when HEAD did not reach the target", function()
