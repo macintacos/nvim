@@ -69,7 +69,7 @@ pcall(
 ---@return string?
 local function chevron(lnum)
   local info = ffi.C.fold_info(ffi.C.find_window_by_handle(0, ffi.new("Error")), lnum)
-  local fillchars = vim.opt.fillchars:get()
+  local fillchars = vim.opt.fillchars:get() --[[@as table<string, string>]]
   if info.lines > 0 then
     return fillchars.foldclose
   end

@@ -25,7 +25,7 @@ describe("go-folds", function()
     vim.bo[buf].filetype = "go"
     vim.bo[buf].tabstop = 4
     vim.o.columns = 120
-    vim.opt.fillchars = { foldclose = "+" }
+    vim.o.fillchars = "foldclose:+"
     vim.wo.foldlevel = 99
     vim.wo.foldtext = "v:lua.require'plugins.go-folds'.foldtext()"
   end)

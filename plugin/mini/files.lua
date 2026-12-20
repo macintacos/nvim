@@ -244,7 +244,7 @@ vim.api.nvim_create_autocmd("FileType", {
   group = augroup,
   pattern = "minifiles",
   callback = function()
-    vim.opt_local.scrolloff = 0
+    vim.wo[0][0].scrolloff = 0
   end,
 })
 

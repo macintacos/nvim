@@ -21,7 +21,8 @@ local SEVERITIES = {
 ---The mark closing a collapsed line: the chevron the gutter gives a closed fold.
 ---@return string
 local function cue()
-  return " " .. (vim.opt.fillchars:get().foldclose or "+")
+  local fillchars = vim.opt.fillchars:get() --[[@as table<string, string>]]
+  return " " .. (fillchars.foldclose or "+")
 end
 
 ---Root of `buf`'s Go tree, or nil without a Go parser.

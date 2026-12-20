@@ -67,7 +67,7 @@ describe("statuscolumn.fold", function()
   -- An open fold over lines 1 and 2, a closed one over lines 3 and 4, and line 5 in neither.
   before_each(function()
     vim.cmd("enew!")
-    vim.opt.fillchars:append({ foldopen = "v", foldclose = ">" })
+    vim.opt.fillchars:append("foldopen:v,foldclose:>")
     vim.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d", "e" })
     vim.wo.foldmethod = "manual"
     vim.cmd("1,2fold | 3,4fold | 1foldopen")

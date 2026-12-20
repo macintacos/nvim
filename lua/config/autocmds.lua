@@ -15,6 +15,7 @@ end
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "*",
   callback = function(event)
+    ---@diagnostic disable-next-line: param-type-mismatch -- 0.13 types `:remove()` as string-only, but a flag list needs a table: "roc" removes nothing
     vim.opt_local.formatoptions:remove({ "r", "o", "c" })
     if event.match == "markdown" then
       vim.opt_local.formatoptions:append("ro")
@@ -165,8 +166,8 @@ vim.api.nvim_create_autocmd("FileType", {
   group = augroup("wrap_spell"),
   pattern = { "text", "plaintex", "typst", "gitcommit", "markdown" },
   callback = function(event)
-    vim.opt_local.wrap = true
-    vim.opt_local.spell = vim.bo[event.buf].buftype ~= "nofile"
+    vim.wo[0][0].wrap = true
+    vim.wo[0][0].spell = vim.bo[event.buf].buftype ~= "nofile"
   end,
 })
 
@@ -198,7 +199,7 @@ vim.api.nvim_create_autocmd({ "FileType" }, {
   group = augroup("json_conceal"),
   pattern = { "json", "jsonc", "json5" },
   callback = function()
-    vim.opt_local.conceallevel = 0
+    vim.wo[0][0].conceallevel = 0
   end,
 })
 
