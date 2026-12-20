@@ -15,6 +15,7 @@
 local rank = require("plugins.mini-pickers.grep.rank")
 local selection = require("plugins.mini-pickers.grep.selection")
 local grep_state = require("plugins.mini-pickers.grep.state")
+local keys = require("plugins.mini-pickers.keys")
 local side_preview = require("plugins.mini-pickers.preview")
 local render = require("plugins.mini-pickers.render")
 local symbols = require("plugins.mini-pickers.symbols")
@@ -258,8 +259,6 @@ end
 
 local NAME = "Grep live"
 
--- Namespace of the selection's key listener.
-local SELECT_NS = vim.api.nvim_create_namespace("mini_pickers_grep_selected")
 local SELECTED_HL = "MiniPickPrompt:Visual"
 
 ---Open the live grep picker.
@@ -436,7 +435,7 @@ end
 ---
 ---mini.pick's prompt has no selection, so it is emulated. A `'winhighlight'`
 ---entry on the list window draws the prompt in its title as the selection band,
----a key listener settles the selection before mini.pick reads the key, and a
+---a key listener settles the selection before mini.pick acts on the key, and a
 ---`vim.paste` wrapper replaces the query with a paste, which no key reports.
 ---@param query string[]
 function M._select(query)
@@ -451,7 +450,7 @@ function M._select(query)
 
   local paste, replace_paste = vim.paste, nil
   local function deselect()
-    vim.on_key(nil, SELECT_NS)
+    keys.on_key("grep-selection", nil)
     if vim.paste == replace_paste then
       vim.paste = paste
     end
@@ -467,20 +466,14 @@ function M._select(query)
   end
   vim.paste = replace_paste
 
-  vim.on_key(function(key, typed)
-    -- Keys a plugin feeds, like the preview's `zt`, are not the user's.
-    if typed == "" then
-      return
-    end
+  -- An emptied query leaves `<BS>` and `<C-w>` nothing to delete.
+  keys.on_key("grep-selection", function(key)
     deselect()
     local action = selection.classify(key)
     if action == "replace" or action == "clear" then
       MiniPick.set_picker_query({})
     end
-    if action == "clear" then
-      return ""
-    end
-  end, SELECT_NS)
+  end)
   -- Drops the listener and the paste wrapper when the picker stops while the
   -- query is still selected; fires on that picker's MiniPickStop.
   vim.api.nvim_create_autocmd("User", {

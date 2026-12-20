@@ -15,7 +15,7 @@ end
 ---@return any
 local function request(method, row, col, extra)
   local params = vim.tbl_extend("force", {
-    textDocument = { uri = vim.uri_from_bufnr(0) },
+    textDocument = { uri = vim.uri.from_buf(0) },
     position = { line = row, character = col },
   }, extra or {})
   local response = assert(client():request_sync(method, params, 2000, 0))
@@ -41,7 +41,7 @@ end
 local function references(row, col, include_declaration)
   local context = { includeDeclaration = include_declaration }
   return vim.tbl_map(function(location)
-    return vim.fs.basename(vim.uri_to_fname(location.uri)) .. ":" .. location.range.start.line
+    return vim.fs.basename(vim.uri.to_fname(location.uri)) .. ":" .. location.range.start.line
   end, request("textDocument/references", row, col, { context = context }) or {})
 end
 
@@ -122,7 +122,7 @@ describe("svelte-css server", function()
   it("locates the definition at the class in its selector", function()
     assert.same({
       {
-        uri = vim.uri_from_bufnr(0),
+        uri = vim.uri.from_buf(0),
         range = { start = { line = 2, character = 3 }, ["end"] = { line = 2, character = 6 } },
       },
     }, request("textDocument/definition", 0, 17))

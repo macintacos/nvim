@@ -83,7 +83,7 @@ end
 local function rows(branches, now)
   local items = vim.tbl_map(function(b)
     return vim.tbl_extend("force", b, { text = b.name, track = track(b), age = refs.age(now - b.time) })
-  end, branches)
+  end, branches) --[[@as branches.Item[] ]]
   items[#items + 1] = {
     kind = "create",
     text = "",

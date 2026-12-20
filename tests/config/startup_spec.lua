@@ -184,7 +184,7 @@ vim.defer_fn(function()
   -- The highest-priority capture at a position, which draws over the others.
   local function drawn(buf, row, col)
     local top, name
-    for _, capture in ipairs(vim.treesitter.get_captures_at_pos(buf, row, col)) do
+    for _, capture in ipairs(vim.treesitter.get_captures(buf, { row, col })) do
       local priority = tonumber(capture.metadata.priority) or vim.hl.priorities.treesitter
       if not top or priority >= top then
         top, name = priority, "@" .. capture.capture .. "." .. capture.lang
@@ -459,7 +459,7 @@ describe("startup", function()
 
   it("drops a tab's rounded ends when its colors have no background", function()
     local tabline = "vim.api.nvim_eval_statusline(vim.o.tabline, { use_tabline = true }).str"
-    local seen = boot(dir, reporting(tabline), { "-c", "colorscheme default" })
+    local seen = boot(dir, reporting(tabline), { "-c", "colorscheme default", "-c", "hi TabLineSel guibg=NONE" })
 
     assert.is_nil(seen.value:find(vim.fn.nr2char(0xE0B6), 1, true))
     assert.is_nil(seen.value:find(vim.fn.nr2char(0xE0B4), 1, true))

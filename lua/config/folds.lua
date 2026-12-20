@@ -181,7 +181,7 @@ local function with_closing_paren(ranges, line)
       return vim.tbl_extend("force", range, { endLine = range.endLine + 1 })
     end
     return range
-  end, ranges)
+  end, ranges) --[[@as lsp.FoldingRange[] ]]
 end
 
 ---Whether every row from `first` to `last` is blank, which an empty span is.

@@ -118,7 +118,7 @@ end
 ---@return svelte_css.Project
 ---@return svelte_css.Target?
 local function target(server, params)
-  local path = vim.uri_to_fname(params.textDocument.uri)
+  local path = vim.uri.to_fname(params.textDocument.uri)
   local project = load_project(server, path)
   return project, resolve.at(project, path, params.position.line, params.position.character)
 end
@@ -132,7 +132,7 @@ local function locations(hits)
   return vim.tbl_map(function(hit)
     local r = hit.site.range
     return {
-      uri = vim.uri_from_fname(hit.path),
+      uri = vim.uri.from_fname(hit.path),
       range = { start = { line = r[1], character = r[2] }, ["end"] = { line = r[3], character = r[4] } },
     }
   end, hits)
@@ -203,7 +203,7 @@ end
 ---Start a server for the project at `root`, in the form `vim.lsp.Config.cmd` returns.
 ---@param dispatchers vim.lsp.rpc.Dispatchers
 ---@param root string
----@return vim.lsp.rpc.PublicClient
+---@return vim.lsp.rpc.Client
 function M.start(dispatchers, root)
   local server = { root = root, cache = {} }
   local closing, request_id = false, 0
@@ -234,7 +234,7 @@ function M.start(dispatchers, root)
       return closing
     end,
     terminate = exit,
-  }
+  } --[[@as vim.lsp.rpc.Client]]
 end
 
 return M

@@ -37,7 +37,7 @@ local function marks(row)
   local buf = vim.api.nvim_win_get_buf(open_float())
   return vim.tbl_map(function(mark)
     return vim.tbl_extend("force", mark[4] or {}, { col = mark[3] })
-  end, vim.api.nvim_buf_get_extmarks(buf, -1, { row, 0 }, { row, -1 }, { details = true }))
+  end, vim.api.nvim_buf_get_extmarks(buf, -1, { row, 0 }, { row, -1 }, { details = true })) --[[@as vim.api.keyset.extmark_details[] ]]
 end
 
 ---The first of `row`'s extmarks that `pred` accepts.

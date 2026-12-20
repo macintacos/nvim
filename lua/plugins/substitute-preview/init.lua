@@ -73,7 +73,7 @@ local function plan(cmdline)
   if not ok or cmd.cmd ~= "substitute" or not (cmd.args and cmd.args[1]) then
     return nil
   end
-  local typed = parse.arguments(cmdline, cmd.args)
+  local typed = parse.arguments(cmdline, cmd.args --[[@as string[] ]])
   local args = typed and parse.args(typed)
   if not args then
     return nil

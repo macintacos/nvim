@@ -42,7 +42,7 @@ A picker opts in with `window = preview.window()` — `files`, `grep_live`, ever
 
 The float is filled by the picker's own `source.preview`, which is what makes location items land on their line: `MiniPick.default_preview` positions the cursor in whichever window shows the buffer it is handed, not the picker's. The landing line then sits 30% down, like the LSP jumps.
 
-mini.pick fires no event when the current item moves, so the float re-renders after every key the picker reads (`vim.on_key`), on `MiniPickMatch` for async items and query changes, and re-fits itself on `VimResized`, switching between the two layouts as the editor crosses `MIN_COLUMNS`.
+mini.pick fires no event when the current item moves, so the float re-renders after every key the picker reads (`keys.lua`, since `vim.on_key` misses them), on `MiniPickMatch` for async items and query changes, and re-fits itself on `VimResized`, switching between the two layouts as the editor crosses `MIN_COLUMNS`.
 
 A picker that places its preview itself calls `preview.attach(fill, list_win, float_config)` from its own `MiniPickStart` hook. It gets the same re-rendering and teardown, and `float_config` builds the float from the list window's config, or returns nil to close it while there's no room. `attach` sets the float's border and z-index to the list's and keeps it from taking focus. The [mise-tasks](../mise-tasks/) picker hangs its INFO float under the list this way.
 
@@ -134,7 +134,7 @@ Filters, sort, ignored, method, and the last query are saved JSON-encoded in `vi
 
 Saved state shows on the borders. The list footer, which mini.pick builds from the source name, lists only what differs from the defaults, such as `−docs/ +lua/ nearest first`. mini.pick draws that footer in one highlight group, so the `−` and `+` signs carry the meaning without color. The keybar sits on the right of the preview's bottom border.
 
-The picker reopens on the last query, drawn selected: the next printable key or a terminal paste replaces it, `<BS>` or `<C-w>` clears it, and `<Left>` or `<Right>` keep it for editing. mini.pick's prompt has no selection, so `grep/init.lua` emulates one with a `MiniPickPrompt:Visual` entry in the list window's `'winhighlight'`, a `vim.on_key` listener that ignores keys a plugin feeds, and a `vim.paste` wrapper.
+The picker reopens on the last query, drawn selected: the next printable key or a terminal paste replaces it, `<BS>` or `<C-w>` clears it, and `<Left>` or `<Right>` keep it for editing. mini.pick's prompt has no selection, so `grep/init.lua` emulates one with a `MiniPickPrompt:Visual` entry in the list window's `'winhighlight'`, a listener on the keys mini.pick reads (`keys.lua`), and a `vim.paste` wrapper.
 
 ## The outline
 
