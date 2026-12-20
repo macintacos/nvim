@@ -10,7 +10,17 @@ map("No-yank paste", "v", "p", '"_dP')
 
 -- make 'Y' yank from current character to end of line
 map("Yank to Line End", "n", "Y", "y$")
-map("Yank and reselect", "v", "y", "ygv<ESC>")
+-- Restores the cursor from Lua: `gv` in a mapping replayed at each multicursor
+-- selects the primary's area, merging the cursors into it.
+map("Yank and keep cursor", "v", "y", function()
+  local pos = vim.api.nvim_win_get_cursor(0)
+  -- 'clipboard' makes `+` the default register, and only the implicit one keeps
+  -- a yank per multicursor.
+  local default = vim.o.clipboard:find("unnamedplus") and "+" or vim.o.clipboard:find("unnamed") and "*" or '"'
+  local prefix = vim.v.register == default and "" or '"' .. vim.v.register
+  vim.cmd.normal({ prefix .. "y", bang = true })
+  vim.api.nvim_win_set_cursor(0, pos)
+end)
 
 -- better up/down
 map("Down", { "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
@@ -66,9 +76,13 @@ map("Indent right and reselect", "v", ">", ">gv")
 map("Outdent line", "n", "<", "<<")
 map("Indent line", "n", ">", ">>")
 
--- Clear search and stop snippet on escape
+-- Clear search and stop snippet on escape. With cursors in normal mode, it turns
+-- 'follow' back on or clears them, as multicursor.nvim's <Esc> did.
 map("Escape and Clear hlsearch", { "i", "n", "s" }, "<esc>", function()
   vim.cmd("noh")
+  if vim.fn.mode() == "n" and require("helpers.multicursor").active() then
+    return Cmd("lua require('helpers.multicursor').escape()")
+  end
   return "<esc>"
 end, { expr = true })
 

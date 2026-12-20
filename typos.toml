@@ -3,6 +3,7 @@ enew        = "enew"        # :enew
 fo          = "fo"          # <leader>fo, 'formatoptions'
 ba          = "ba"          # branch name in the pack-pr fixtures
 noice       = "noice"       # folke/noice.nvim plugin name
+viw         = "viw"         # Visual inner word
 unparseable = "unparseable"
 
 [default.extend-identifiers]
