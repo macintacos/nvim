@@ -175,10 +175,6 @@
       "rev": "ace5186e3249d6a381f1a2e55a518f11a3a6fe73",
       "src": "https://github.com/mvllow/modes.nvim"
     },
-    "multicursor.nvim": {
-      "rev": "c574bfc1f7e63dfea3e64b8453c9f7c660127238",
-      "src": "https://github.com/jake-stewart/multicursor.nvim"
-    },
     "numb.nvim": {
       "rev": "40548e23f3b053defdc5daa99943e05132b99cc9",
       "src": "https://github.com/nacro90/numb.nvim"
@@ -246,10 +242,6 @@
     "rustaceanvim": {
       "rev": "ddc8048a1384e6d24095f70a6045fd0657772c2a",
       "src": "https://github.com/mrcjkb/rustaceanvim"
-    },
-    "scrollEOF.nvim": {
-      "rev": "e5199e8036420d2a1d56f54b5e4a85cd21692237",
-      "src": "https://github.com/Aasim-A/scrollEOF.nvim"
     },
     "smart-paste.nvim": {
       "rev": "dc70a09bd61266744526557944c5f0b084f0f4f8",
