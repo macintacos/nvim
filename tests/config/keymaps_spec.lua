@@ -98,4 +98,14 @@ describe("visual p", function()
     assert.equal("", press("ve<C-g>y<Esc>"))
     assert.same({ "y" }, vim.api.nvim_buf_get_lines(0, 0, -1, false))
   end)
+
+  for _, char in ipairs({ "<", ">", "J", "K" }) do
+    it("types " .. char .. " over a select-mode selection", function()
+      vim.cmd("enew!")
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "bar" })
+      vim.fn.cursor(1, 1)
+      press("ve<C-g>" .. char .. "<Esc>")
+      assert.same({ char, "bar" }, vim.api.nvim_buf_get_lines(0, 0, -1, false))
+    end)
+  end
 end)

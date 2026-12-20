@@ -68,12 +68,12 @@ map("Scroll Hover / Move Up", "n", "K", function()
   vim.cmd("execute 'move ' . max([line('.') - v:count1 - 1, 0])")
   vim.cmd("normal! ==")
 end)
-map("Move Down", "v", "J", ":<C-u>execute \"'<,'>move \" . min([line(\"'>\") + v:count1, line('$')])<cr>gv=gv")
-map("Move Up", "v", "K", ':<C-u>execute "\'<,\'>move " . max([line("\'<") - v:count1 - 1, 0])<cr>gv=gv')
+map("Move Down", "x", "J", ":<C-u>execute \"'<,'>move \" . min([line(\"'>\") + v:count1, line('$')])<cr>gv=gv")
+map("Move Up", "x", "K", ':<C-u>execute "\'<,\'>move " . max([line("\'<") - v:count1 - 1, 0])<cr>gv=gv')
 
 -- Better indentation
-map("Indent left and reselect", "v", "<", "<gv")
-map("Indent right and reselect", "v", ">", ">gv")
+map("Indent left and reselect", "x", "<", "<gv")
+map("Indent right and reselect", "x", ">", ">gv")
 map("Outdent line", "n", "<", "<<")
 map("Indent line", "n", ">", ">>")
 
@@ -105,8 +105,8 @@ map("Restart Neovim", "n", "ZZ", Cmd("restart"))
 -- Dupe lines up/down
 map("Copy line down", "n", "<A-j>", Cmd("t."))
 map("Copy line up", "n", "<A-k>", Cmd("t-1"))
-map("Copy lines down", "v", "<A-j>", "y`>pgv")
-map("Copy line up", "v", "<A-k>", "y`<Pgv")
+map("Copy lines down", "x", "<A-j>", "y`>pgv")
+map("Copy line up", "x", "<A-k>", "y`<Pgv")
 
 -- Terminal
 map("Terminal", "n", "<C-'>", function()

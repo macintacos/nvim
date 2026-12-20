@@ -520,7 +520,7 @@ vim.schedule(function()
             },
           })
         end,
-        mode = { "n", "v" },
+        mode = { "n", "x" },
         desc = "Search and Replace", icon = { icon = "󰛔", color = "blue" } },
       { "<leader>ss", pick("buf_lines", { scope = "current" }), desc = "Buffer Lines", icon = { icon = "󱎸", color = "green" } },
       { "<leader>sp", pick("grep_live"), desc = "Grep Project", icon = { icon = "󰍉", color = "green" } },
