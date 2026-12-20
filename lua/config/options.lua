@@ -30,6 +30,24 @@ opt.breakindentopt = "list:-1" -- Hang wrapped list items under the text, not th
 -- only set clipboard if not in ssh, to make sure the OSC 52
 -- integration works automatically.
 opt.clipboard = vim.env.SSH_TTY and "" or "unnamedplus" -- Sync with system clipboard
+-- Inside Rex, OSC 52 copies land on the clipboard of whichever Rex app drives
+-- the pane, even one on another machine. Rex answers OSC 52 reads with nothing,
+-- so pbcopy keeps this Mac's clipboard current for pastes through pbpaste.
+if vim.env.REX_BLOCK and not vim.env.SSH_TTY then
+  local osc52 = require("vim.ui.clipboard.osc52")
+  local function copy(reg)
+    local send = osc52.copy(reg)
+    return function(lines)
+      send(lines)
+      vim.system({ "pbcopy" }, { stdin = table.concat(lines, "\n") }):wait()
+    end
+  end
+  vim.g.clipboard = {
+    name = "rex",
+    copy = { ["+"] = copy("+"), ["*"] = copy("*") },
+    paste = { ["+"] = { "pbpaste" }, ["*"] = { "pbpaste" } },
+  }
+end
 opt.completeopt = "menu,menuone,noselect"
 opt.conceallevel = 0 -- Show all markup characters (backticks, emphasis markers, link brackets)
 opt.confirm = true -- Confirm to save changes before exiting modified buffer
