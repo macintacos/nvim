@@ -4,6 +4,7 @@ vim.opt.rtp:prepend(require("support.deps").path("mini.input"))
 require("mini.pick").setup()
 require("mini.input").setup()
 require("mini.icons").setup()
+require("plugins.mini-pickers.keys").install()
 
 local grep = require("plugins.mini-pickers.grep")
 local grep_state = require("plugins.mini-pickers.grep.state")
@@ -238,23 +239,6 @@ describe("grep", function()
         end,
       })
       assert.same({ "seed" }, query)
-    end)
-
-    it("keeps the selection through keys a plugin feeds rather than the user types", function()
-      local query
-      run({
-        wait,
-        function()
-          vim.api.nvim_feedkeys("zt", "n", false)
-        end,
-        function()
-          vim.api.nvim_input("x")
-        end,
-        function()
-          query = MiniPick.get_picker_query()
-        end,
-      })
-      assert.same({ "x" }, query)
     end)
 
     describe("removing a filter from the filter list", function()

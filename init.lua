@@ -1,3 +1,15 @@
+-- `nvim -u <worktree>/init.lua` alone keeps stdpath("config") on 'runtimepath', so put
+-- this checkout there instead. Remove before adding, or a normal boot loses its config.
+local root = vim.fn.fnamemodify(assert(debug.getinfo(1, "S")).source:sub(2), ":p:h")
+local config = vim.fn.stdpath("config") --[[@as string]]
+vim.opt.rtp:remove(config)
+vim.opt.rtp:remove(config .. "/after")
+vim.opt.rtp:prepend(root)
+vim.opt.rtp:append(root .. "/after")
+
+-- 'packlockfile' also defaults to stdpath("config")'s, so lock plugins in this checkout's.
+vim.go.packlockfile = root .. "/nvim-pack-lock.json"
+
 vim.loader.enable()
 
 require("config.options")

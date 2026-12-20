@@ -1,7 +1,7 @@
--- Neovim paints a wrapped line's 'breakindent' with the decoration covering the
--- character before the wrap, but never with CursorLine (only 'showbreak' gets
--- that). A lowest-priority CursorLine mark over the cursor line fills the gap,
--- and 'winhighlight' still remaps it, so modes.nvim's colours reach it too.
+-- Neovim never paints a wrapped line's 'breakindent' with CursorLine (only
+-- 'showbreak' gets that), and paints it with a mark's highlight only when the
+-- mark sets hl_eol. A lowest-priority CursorLine mark over the cursor line fills
+-- the gap, and 'winhighlight' still remaps it, so modes.nvim's colors reach it too.
 -- ponytail: a row ending under an underline (a diagnostic) keeps its gap, since
 -- Neovim leaves underlines out of it. Drop once 'breakindent' takes CursorLine.
 
@@ -26,6 +26,7 @@ vim.api.nvim_set_decoration_provider(ns, {
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
       end_row = row + 1,
       hl_group = "CursorLine",
+      hl_eol = true,
       priority = 1,
       ephemeral = true,
       strict = false,

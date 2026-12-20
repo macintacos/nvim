@@ -17,14 +17,15 @@ local GLYPHS = {
 }
 
 ---Resolve a registry `spec_file` to an absolute path. Absolute paths pass
----through (used by tests); relative paths are anchored at the nvim config dir.
+---through (used by tests); relative paths are anchored at `root`.
 ---@param spec_file string
+---@param root string
 ---@return string
-local function resolve(spec_file)
+local function resolve(spec_file, root)
   if spec_file:sub(1, 1) == "/" then
     return spec_file
   end
-  return vim.fs.joinpath(vim.fn.stdpath("config") --[[@as string]], spec_file)
+  return vim.fs.joinpath(root, spec_file)
 end
 
 ---Build picker items: one per open PR, plus a "reset to default branch"
@@ -210,10 +211,13 @@ end
 
 ---Apply a selection: rewrite the entry's spec file to track `branch` (or the
 ---default branch when nil) if needed, install it headlessly, then offer a restart.
+---@async
 ---@param entry pack-pr.Repo
 ---@param branch string?
 function M._apply(entry, branch)
-  local path = resolve(entry.spec_file)
+  -- init.lua anchors 'packlockfile' beside itself, so this is the booted config, a worktree's too.
+  local root = vim.fs.dirname(vim.go.packlockfile)
+  local path = resolve(entry.spec_file, root)
   if vim.fn.filereadable(path) == 0 then
     vim.notify(("pack-pr: spec file not found: %s"):format(entry.spec_file), vim.log.levels.ERROR)
     return
@@ -229,17 +233,18 @@ function M._apply(entry, branch)
   end
   local target = branch or "its default branch"
   vim.notify(("pack-pr: installing %s for %s…"):format(target, entry.name), vim.log.levels.INFO)
-  install.run(entry, branch, function(ok, reason)
-    if not ok then
-      -- Only undo our own rewrite; a later edit or selection may own the file now.
-      if changed and table.concat(vim.fn.readfile(path), "\n") == rewritten then
-        vim.fn.writefile(vim.split(original, "\n"), path)
-      end
-      vim.notify(("pack-pr: %s did not reach %s: %s"):format(entry.name, target, reason), vim.log.levels.ERROR)
-      return
+
+  local ok, reason = install.run(entry, branch, root)
+  if not ok then
+    -- Only undo our own rewrite; a later edit or selection may own the file now.
+    if changed and table.concat(vim.fn.readfile(path), "\n") == rewritten then
+      vim.fn.writefile(vim.split(original, "\n"), path)
     end
-    offer_restart(entry.name, target)
-  end)
+    vim.notify(("pack-pr: %s did not reach %s: %s"):format(entry.name, target, reason), vim.log.levels.ERROR)
+    return
+  end
+
+  offer_restart(entry.name, target)
 end
 
 ---Open the PR-branch picker: gather open PRs across `repos`, present them (plus
@@ -293,7 +298,7 @@ function M.open(repos)
           if not item then
             return
           end
-          M._apply(item.entry, item.branch)
+          vim.async.run(M._apply, item.entry, item.branch):raise_on_error()
         end,
       },
     })

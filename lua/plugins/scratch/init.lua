@@ -48,7 +48,7 @@ local function ensure(dir, name)
     name = name .. ".md"
   end
   local path = vim.fs.joinpath(dir, name)
-  vim.fn.mkdir(vim.fs.dirname(path), "p")
+  vim.fs.mkdir(vim.fs.dirname(path), { parents = true })
   if vim.fn.filereadable(path) == 0 then
     vim.fn.writefile({}, path)
   end

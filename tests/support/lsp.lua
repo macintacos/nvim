@@ -38,7 +38,7 @@ function M.start_server(buf, capabilities, ranges)
         terminate = function()
           closing = true
         end,
-      }
+      } --[[@as vim.lsp.rpc.Client]]
     end,
   }, { bufnr = buf }))
   assert.is_true(vim.wait(1000, function()

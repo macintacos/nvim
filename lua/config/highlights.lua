@@ -1,13 +1,20 @@
 -- Custom highlight groups, from the shared palette's roles.
 
--- Flash colors for yank/paste feedback. Copy flashes green (FlashYank, used by
--- the TextYankPost autocmd in lua/config/autocmds.lua) and paste flashes purple
--- (FlashPaste, used by the paste wrapper in plugin/smart-paste.lua), so it's
--- clear both where the region is and which operation just happened.
+-- The fade steps after each flash, from the flash's and Normal's current colors.
+local function set_flash_fade_hl()
+  local flash = require("helpers.operator_flash")
+  flash.set_fade_hl("FlashYank")
+  flash.set_fade_hl("FlashPaste")
+end
+
+-- Flash colors for yank/paste feedback (the flash autocmd in lua/config/autocmds.lua). Copy flashes green
+-- and paste flashes purple, so it's clear both where the region is and which
+-- operation just happened.
 ---@param p palette.Roles
 local function set_flash_hl(p)
   vim.api.nvim_set_hl(0, "FlashYank", { bg = p.green.base, fg = p.bg1 })
   vim.api.nvim_set_hl(0, "FlashPaste", { bg = p.purple.base, fg = p.bg1 })
+  set_flash_fade_hl()
 end
 
 -- Query matches in mini.pick: solid blocks in the list and the preview.
@@ -297,11 +304,13 @@ end
 -- 'background' flip, which reloads it. Without a palette file the scheme's own
 -- groups stand.
 vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("config_highlights", { clear = true }),
   pattern = "dracula-pro",
   callback = function()
     set_feedback_fallback_hl()
     local p = require("helpers.palette").active()
     if not p then
+      set_flash_fade_hl()
       return
     end
     set_groups(ui_groups(p, vim.o.background))

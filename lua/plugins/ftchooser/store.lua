@@ -34,7 +34,7 @@ end
 ---@return boolean written
 function M.save(file, map)
   -- `mkdir` raises rather than returning false when the parent cannot be written.
-  if not pcall(vim.fn.mkdir, vim.fs.dirname(file), "p") then
+  if not pcall(vim.fs.mkdir, vim.fs.dirname(file), { parents = true }) then
     return false
   end
 

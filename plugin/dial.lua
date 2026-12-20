@@ -159,8 +159,8 @@ local function ensure_loaded()
 end
 
 -- stylua: ignore start
-map("Increment", { "n", "v" }, "<C-a>", function() ensure_loaded(); return dial(true) end, { expr = true })
-map("Decrement", { "n", "v" }, "<C-x>", function() ensure_loaded(); return dial(false) end, { expr = true })
-map("Increment", { "n", "v" }, "g<C-a>", function() ensure_loaded(); return dial(true, true) end, { expr = true })
-map("Decrement", { "n", "v" }, "g<C-x>", function() ensure_loaded(); return dial(false, true) end, { expr = true })
+map("Increment", { "n", "x" }, "<C-a>", function() ensure_loaded(); return dial(true) end, { expr = true })
+map("Decrement", { "n", "x" }, "<C-x>", function() ensure_loaded(); return dial(false) end, { expr = true })
+map("Increment", { "n", "x" }, "g<C-a>", function() ensure_loaded(); return dial(true, true) end, { expr = true })
+map("Decrement", { "n", "x" }, "g<C-x>", function() ensure_loaded(); return dial(false, true) end, { expr = true })
 -- stylua: ignore end

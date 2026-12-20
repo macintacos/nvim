@@ -1,6 +1,6 @@
 # nvim
 
-A personal Neovim 0.12 configuration that manages plugins with the built-in `vim.pack`. It assumes its owner's machine, so not every path or tool it names exists elsewhere: the fish `nvim` wrapper, the palette file at `~/.config/palette/palette.json`, and the Dracula Pro scheme the dotfiles deploy privately.
+A personal Neovim 0.13 configuration that manages plugins with the built-in `vim.pack`. It assumes its owner's machine, so not every path or tool it names exists elsewhere: the fish `nvim` wrapper, the palette file at `~/.config/palette/palette.json`, and the Dracula Pro scheme the dotfiles deploy privately.
 
 ## Finding your way
 

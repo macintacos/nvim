@@ -4,7 +4,7 @@ These rules cover writing and running the plenary specs under `tests/`.
 
 ## Layout
 
-- Specs mirror the code they test: `tests/<plugin>/<module>_spec.lua` for a local plugin's module, and `tests/config/` and `tests/helpers/` for `lua/config/` and `lua/helpers/`.
+- Specs mirror the code they test: `tests/<plugin>/<module>_spec.lua` for a local plugin's module, `tests/config/` and `tests/helpers/` for `lua/config/` and `lua/helpers/`, and `tests/tasks/<task>_spec.lua` for the script `.mise/tasks/<task>`.
 - Specs use busted's `describe`, `it`, `before_each`, and `after_each` blocks, and luassert's `assert`.
 
 ## Running

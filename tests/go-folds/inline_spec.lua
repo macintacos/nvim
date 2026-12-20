@@ -5,7 +5,7 @@ local inline = require("plugins.go-folds.inline")
 ---@param opts? go-folds.inline.Opts
 ---@return [integer, integer, string][]
 local function constructs(lines, opts)
-  local root = assert(vim.treesitter.get_string_parser(table.concat(lines, "\n"), "go"):parse())[1]:root()
+  local root = vim.treesitter.get_string_parser(table.concat(lines, "\n"), "go"):parse()[1]:root()
   local found = inline.constructs(root, function(row)
     return lines[row + 1]
   end, opts or { width = 100, tabstop = 4 })

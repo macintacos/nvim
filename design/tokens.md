@@ -32,7 +32,7 @@ Pick a color by its role. The field annotations on `palette.Roles` in `lua/helpe
 
 ## Derived tints
 
-When the palette has no key for a tint, mix one with `helpers.palette.blend(a, b, f)`, which mixes fraction `f` of color `b` into color `a`. The mode-colored cursor lines and the current tab's background are tints of this kind.
+When the palette has no key for a tint, mix one with `helpers.palette.blend(a, b, f)`, which mixes fraction `f` of color `b` into color `a`. The mode-colored cursor lines, the current tab's background, and the yank and paste flashes' fade are tints of this kind.
 
 ## Without a palette file
 

@@ -6,17 +6,17 @@
 
 local M = {}
 
-local CLEAR = { vim.keycode("<BS>"), vim.keycode("<C-w>") }
-local EDIT = { vim.keycode("<Left>"), vim.keycode("<Right>") }
+local CLEAR = vim.tbl_map(vim.keycode, { "<BS>", "<C-w>" })
+local EDIT = vim.tbl_map(vim.keycode, { "<Left>", "<Right>" })
 
 ---@alias mini-pickers.grep.selection.Action
 ---| "replace" # Clear the query, then let the key type into it.
----| "clear" # Clear the query and swallow the key.
+---| "clear" # Clear the query, leaving the key nothing to delete.
 ---| "edit" # Keep the query and let the key move the caret.
 ---| "drop" # Keep the query and let the key do what it does.
 
 ---Classify a raw key as typed while the query is selected.
----@param key string Raw keycode, as `vim.on_key` reports it.
+---@param key string Raw keycode, as `getcharstr()` returns it.
 ---@return mini-pickers.grep.selection.Action
 function M.classify(key)
   if vim.tbl_contains(CLEAR, key) then

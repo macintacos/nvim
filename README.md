@@ -2,7 +2,7 @@
 
 ![Neovim in Rex, making a change to this repo](./assets/preview.gif)
 
-My Neovim 0.12 config. [My dotfiles](https://github.com/macintacos/dotfiles) pull it in as
+My Neovim 0.13 config. [My dotfiles](https://github.com/macintacos/dotfiles) pull it in as
 a [chezmoi](https://www.chezmoi.io/) external, so it keeps its own history. It runs in
 [Rex](https://www.superlogical.com/rex/docs), a terminal with its own agent multiplexer.
 
@@ -28,7 +28,7 @@ dotfiles deploy. Take whatever looks useful.
 
 ## Local plugins
 
-Sixteen plugins I wrote because nothing upstream did the job. Each directory has its own
+Eighteen plugins I wrote because nothing upstream did the job. Each directory has its own
 README.
 
 | Plugin | What it does |
@@ -41,6 +41,7 @@ README.
 | [`gotoline`](lua/plugins/gotoline/) | `:GoToLine` — one floating prompt that fuzzy-finds a project file, previews it, then jumps to a line in it. |
 | [`mini-pickers`](lua/plugins/mini-pickers/) | Replacement mini.pick registry entries: document symbols as a real tree, thinned workspace symbols, per-line blame, and an `rg` invocation whose flags are ours. |
 | [`mise-tasks`](lua/plugins/mise-tasks/) | `<leader>pt` — a centered picker over the project's [mise](https://mise.jdx.dev) tasks, with each task's info beneath, that runs the chosen one in a floating Rex pane, with arguments on `<S-CR>`. |
+| [`multicursor`](lua/plugins/multicursor/) | multicursor.nvim's keys on Neovim's built-in cursors: add cursors by line or by match, insert or append on each selected line, rotate through, delete, and align them. |
 | [`pack-pr`](lua/plugins/pack-pr/) | `:PackPR` (`<leader>Pp`) — pick an open PR of one of your `github.com/<owner>/` plugins, install its branch headlessly, and restart into it; a reset entry per plugin goes back to the default branch. |
 | [`pack-tweaks`](lua/plugins/pack-tweaks/) | `<CR>` on a line in the `vim.pack` update buffer opens that commit or tag in the browser. |
 | [`pack-updates`](lua/plugins/pack-updates/) | A statusline count of plugins with upstream commits you haven't pulled, checked in the background with `git ls-remote` and cached for a day; `<leader>Pc` re-checks. |

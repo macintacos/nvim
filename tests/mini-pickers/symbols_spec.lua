@@ -123,7 +123,7 @@ describe("mini-pickers.symbols", function()
           kind = KIND.Method,
           containerName = "Widget",
           location = {
-            uri = vim.uri_from_fname("/tmp/widget.lua"),
+            uri = vim.uri.from_fname("/tmp/widget.lua"),
             range = { start = { line = 4, character = 2 }, ["end"] = { line = 4, character = 8 } },
           },
         },

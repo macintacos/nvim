@@ -95,7 +95,7 @@ describe("hover.hover", function()
           end,
           vim.tbl_map(function(id)
             return clients[id]
-          end, attached)
+          end, attached) --[[@as { name: string }[] ]]
         )
       end
       vim.lsp.buf_request_all = function(_, method, _, handler)

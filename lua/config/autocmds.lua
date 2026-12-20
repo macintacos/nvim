@@ -15,6 +15,7 @@ end
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "*",
   callback = function(event)
+    ---@diagnostic disable-next-line: param-type-mismatch -- 0.13 types `:remove()` as string-only, but a flag list needs a table: "roc" removes nothing
     vim.opt_local.formatoptions:remove({ "r", "o", "c" })
     if event.match == "markdown" then
       vim.opt_local.formatoptions:append("ro")
@@ -22,12 +23,12 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- Auto-reload buffers that were modified outside Neovim.
--- External tools (git, formatters, build scripts) may change files on disk.
--- Without this, the buffer would silently go stale until a manual :edit.
--- Fires: when Neovim regains focus or a terminal job finishes.
+-- Reload buffers whose files a terminal job deleted and then recreated, such as a
+-- git checkout to a branch without the file and back. 'autoread's file watchers
+-- miss a recreated file, and Neovim checks timestamps itself only on FocusGained.
+-- Fires: when a terminal job finishes or you leave terminal mode.
 -- Skips nofile buffers (scratch, floating windows) that have no backing file.
-vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
+vim.api.nvim_create_autocmd({ "TermClose", "TermLeave" }, {
   group = augroup("checktime"),
   callback = function()
     if vim.o.buftype ~= "nofile" then
@@ -36,16 +37,17 @@ vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
   end,
 })
 
--- Briefly flash yanked text (copies only) to show what was just copied.
--- FlashYank is defined in lua/config/highlights.lua; paste feedback is handled
--- by the wrapper in plugin/smart-paste.lua. Gated to the "y" operator so that
--- deletes and changes (which also fire TextYankPost) don't flash.
--- Fires: after any yank/delete/change into a register.
-vim.api.nvim_create_autocmd("TextYankPost", {
-  group = augroup("highlight_yank"),
-  callback = function()
-    if vim.v.event.operator == "y" then
-      (vim.hl or vim.highlight).on_yank({ higroup = "FlashYank", timeout = 150 })
+-- Flash the text a yank or a put just touched, so you see where it is and which
+-- operation ran: FlashYank for a yank, FlashPaste for a put. Deletes and changes
+-- also fire TextYankPost, and don't flash.
+-- Fires: after every yank, delete, change, or put, smart-paste's included.
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
+  group = augroup("flash_operator"),
+  callback = function(event)
+    if event.event == "TextPutPost" then
+      require("helpers.operator_flash").region("FlashPaste")
+    elseif vim.v.event.operator == "y" then
+      require("helpers.operator_flash").region("FlashYank")
     end
   end,
 })
@@ -164,8 +166,8 @@ vim.api.nvim_create_autocmd("FileType", {
   group = augroup("wrap_spell"),
   pattern = { "text", "plaintex", "typst", "gitcommit", "markdown" },
   callback = function(event)
-    vim.opt_local.wrap = true
-    vim.opt_local.spell = vim.bo[event.buf].buftype ~= "nofile"
+    vim.wo[0][0].wrap = true
+    vim.wo[0][0].spell = vim.bo[event.buf].buftype ~= "nofile"
   end,
 })
 
@@ -197,7 +199,7 @@ vim.api.nvim_create_autocmd({ "FileType" }, {
   group = augroup("json_conceal"),
   pattern = { "json", "jsonc", "json5" },
   callback = function()
-    vim.opt_local.conceallevel = 0
+    vim.wo[0][0].conceallevel = 0
   end,
 })
 
@@ -213,7 +215,7 @@ vim.api.nvim_create_autocmd({ "BufWritePre" }, {
       return
     end
     local file = vim.uv.fs_realpath(event.match) or event.match
-    vim.fn.mkdir(vim.fn.fnamemodify(file, ":p:h"), "p")
+    vim.fs.mkdir(vim.fn.fnamemodify(file, ":p:h"), { parents = true })
   end,
 })
 
@@ -236,6 +238,20 @@ vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
       require("chezmoi.commands.__edit").watch(bufnr)
     end
     vim.schedule(edit_watch)
+  end,
+})
+
+-- Let a window scroll past the end of its file or help page, so the last lines sit
+-- 'scrolloff' rows up like every other line. Floats and plugin lists stay off:
+-- their content fits the window, and scrolling would push their first rows out.
+-- WinNew catches a float opened on the buffer its origin window shows, which
+-- copies that window's value and fires no BufWinEnter.
+-- Fires: whenever a window opens or a buffer is shown in one.
+vim.api.nvim_create_autocmd({ "WinNew", "BufWinEnter" }, {
+  group = augroup("scrolloffpad"),
+  callback = function()
+    local reads = vim.list_contains({ "", "help" }, vim.bo.buftype)
+    vim.wo.scrolloffpad = (reads and vim.api.nvim_win_get_config(0).relative == "") and 1 or 0
   end,
 })
 

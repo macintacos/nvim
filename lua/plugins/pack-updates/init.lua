@@ -1,8 +1,8 @@
 --- Asynchronous plugin update checker for vim.pack.
 ---
---- Compares the checked-out revision of each plugin in nvim-pack-lock.json
---- against remote HEAD using `git ls-remote`. All network calls run in
---- libuv's thread pool via `vim.system()` — zero impact on the main loop.
+--- Compares the checked-out revision of each plugin vim.pack manages against
+--- its remote ref using `git ls-remote`. The network calls run off the main
+--- loop via `vim.system()`; only their result callbacks run on it.
 ---
 --- Results are cached to disk for 24 hours. The cache is invalidated
 --- when the lock file is modified (e.g. after `vim.pack.update()`),
@@ -19,12 +19,13 @@ local MAX_CONCURRENT = 10 -- max parallel git ls-remote processes
 local CACHE_TTL = 86400 -- 24 hours in seconds
 local SPINNER_FRAMES = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
 local SPINNER_INTERVAL_MS = 80
-local LOCKFILE_PATH = vim.fn.stdpath("config") .. "/nvim-pack-lock.json"
 local CACHE_PATH = vim.fn.stdpath("cache") .. "/pack-updates-cache.json"
-local PACK_DIR = vim.fn.stdpath("data") .. "/site/pack/core/opt"
 
----@type integer Number of plugins with a newer remote HEAD than the checked-out rev
+---@type integer Number of plugins whose remote ref differs from the checked-out rev
 local count = 0
+
+---@type vim.async.Task<integer...>? The running check, nil when idle
+local checking = nil
 
 ---@type integer Current spinner frame index (1-based)
 local spinner_idx = 1
@@ -36,20 +37,10 @@ local spinner_timer = nil
 ---@field checked_at integer Unix timestamp of last check
 ---@field count integer Number of outdated plugins at last check
 
----@return table<string, { src: string, rev: string, version: string? }>
-local function read_lockfile()
-  local f = io.open(LOCKFILE_PATH, "r")
-  if not f then
-    return {}
-  end
-  local data = f:read("*a")
-  f:close()
-  local ok, decoded = pcall(vim.json.decode, data)
-  if not ok or not decoded or not decoded.plugins then
-    return {}
-  end
-  return decoded.plugins
-end
+---@class PackUpdateLookup
+---@field src string Remote to query.
+---@field rev string Revision checked out on disk.
+---@field refs string[] Remote refs whose first match is the update target.
 
 ---@return PackUpdateCache?
 local function read_cache()
@@ -94,7 +85,7 @@ local function cache_is_valid()
     return false, nil
   end
 
-  local stat = vim.uv.fs_stat(LOCKFILE_PATH)
+  local stat = vim.uv.fs_stat(vim.o.packlockfile)
   if stat and stat.mtime.sec > cache.checked_at then
     return false, nil
   end
@@ -116,22 +107,78 @@ local function installed_rev(plugin_dir)
   return rev
 end
 
---- Select the plugins whose remote ref we can resolve: no version (query
---- HEAD) or a pinned branch/tag (e.g. "'stable'").
----@param plugins table<string, { src: string, rev: string, version: string? }> Lockfile entries by name
----@param pack_dir string Directory vim.pack installs plugins into
----@return { src: string, rev: string, version: string? }[]
-local function build_queue(plugins, pack_dir)
+--- The remote refs that name `version`'s update target: HEAD for the default
+--- branch, the branch or tag a string pins, and none for a version range, which
+--- would need every tag resolved.
+---@param version (string|vim.VersionRange)?
+---@return string[]?
+local function remote_refs(version)
+  if version == nil then
+    return { "HEAD" }
+  elseif type(version) == "string" then
+    return { "refs/heads/" .. version, "refs/tags/" .. version }
+  end
+end
+
+--- Select the installed plugins whose remote ref we can name.
+---@param plugins vim.pack.PlugData[]
+---@return PackUpdateLookup[]
+local function build_queue(plugins)
   local queue = {}
-  for name, spec in pairs(plugins) do
+  for _, plugin in ipairs(plugins) do
     -- Baseline is the checkout, not the lockfile rev: that's what vim.pack.update()
     -- diffs against, and the lockfile can lag it.
-    local rev = installed_rev(pack_dir .. "/" .. name)
-    if rev and (not spec.version or spec.version:match("^'(.+)'$")) then
-      table.insert(queue, { src = spec.src, rev = rev, version = spec.version })
+    local rev, refs = installed_rev(plugin.path), remote_refs(plugin.spec.version)
+    if rev and refs then
+      table.insert(queue, { src = plugin.spec.src, rev = rev, refs = refs })
     end
   end
   return queue
+end
+
+--- Whether `lookup`'s remote ref resolves to a commit other than its checkout.
+--- A failed lookup, such as when offline, counts as current.
+---@async
+---@param lookup PackUpdateLookup
+---@return boolean
+local function has_update(lookup)
+  -- A stalled remote times out with code 124 rather than holding its slot forever.
+  local result = vim.async.await(
+    3,
+    vim.system,
+    { "git", "ls-remote", lookup.src, unpack(lookup.refs) },
+    { timeout = 30000 }
+  )
+  if result.code ~= 0 then
+    return false
+  end
+  local remote_rev = (result.stdout or ""):match("^(%x+)")
+  return remote_rev ~= nil and remote_rev ~= lookup.rev
+end
+
+--- Count the queued plugins with an update, looking up at most MAX_CONCURRENT at a time.
+---@async
+---@param queue PackUpdateLookup[]
+---@return integer
+local function count_updates(queue)
+  local slots = vim.async.semaphore(MAX_CONCURRENT)
+  ---@type vim.async.Task<boolean...>[]
+  local lookups = vim.tbl_map(function(lookup)
+    return vim.async.run(function()
+      return slots:with(function()
+        return has_update(lookup)
+      end)
+    end)
+  end, queue)
+  local n = 0
+  for _, task in ipairs(lookups) do
+    if
+      vim.async.await(task) --[[@as boolean]]
+    then
+      n = n + 1
+    end
+  end
+  return n
 end
 
 -- Start the braille spinner animation in the statusline.
@@ -172,7 +219,7 @@ function M.spinner_frame()
   return SPINNER_FRAMES[spinner_idx]
 end
 
---- Compare locked revisions against remote HEAD for all plugins.
+--- Compare each plugin's checkout against the remote ref its version tracks.
 --- Respects the 24-hour cache — skips network calls if a recent
 --- check result is available and the lock file hasn't changed.
 --- Pass `force = true` to bypass the cache and always hit the network.
@@ -189,68 +236,33 @@ function M.check(force)
     end
   end
 
-  local plugins = read_lockfile()
-  if vim.tbl_isempty(plugins) then
-    return
-  end
-
-  count = 0
   start_spinner()
 
-  local queue = build_queue(plugins, PACK_DIR)
-  local total = #queue
-  local completed = 0
-  local idx = 0
+  -- info = false skips the git calls vim.pack would run, and block on, for every plugin.
+  local queue = build_queue(vim.pack.get(nil, { info = false }))
 
-  ---@type fun()
-  local spawn_next
-
-  local function on_complete()
-    completed = completed + 1
-    if completed == total then
-      stop_spinner()
-      write_cache(count)
-      vim.cmd.redrawstatus()
-    else
-      spawn_next()
-    end
+  if checking then
+    checking:close()
   end
+  local task = vim.async.run(count_updates, queue)
+  checking = task
 
-  -- Pull the next plugin off the queue and check it. Each completion
-  -- callback spawns the next check, keeping MAX_CONCURRENT in flight.
-  spawn_next = function()
-    idx = idx + 1
-    if idx > total then
+  -- on_complete may fire in a fast context. A check a newer one closed completes
+  -- too, and must leave the newer check's spinner and result alone.
+  task:on_complete(vim.schedule_wrap(function(err, n)
+    if checking ~= task then
       return
     end
-
-    local entry = assert(queue[idx], "idx is within the queue")
-
-    -- Resolve remote ref from version constraint
-    local ref_args
-    if not entry.version then
-      ref_args = { "HEAD" }
+    checking = nil
+    stop_spinner()
+    if err then
+      vim.notify("pack-updates: check failed: " .. tostring(err), vim.log.levels.ERROR)
     else
-      local pinned = entry.version:match("^'(.+)'$")
-      ref_args = { "refs/heads/" .. pinned, "refs/tags/" .. pinned }
+      count = n
+      write_cache(n)
     end
-
-    vim.system({ "git", "ls-remote", entry.src, unpack(ref_args) }, {}, function(result)
-      vim.schedule(function()
-        if result.code == 0 and result.stdout then
-          local remote_rev = result.stdout:match("^(%x+)")
-          if remote_rev and remote_rev ~= entry.rev then
-            count = count + 1
-          end
-        end
-        on_complete()
-      end)
-    end)
-  end
-
-  for _ = 1, math.min(MAX_CONCURRENT, total) do
-    spawn_next()
-  end
+    vim.cmd.redrawstatus()
+  end))
 end
 
 --- Force a fresh check each time vim.pack finishes applying updates, so the
@@ -291,7 +303,6 @@ function M.update_count()
   return count
 end
 
-M._build_queue = build_queue
 M._cache_is_valid = cache_is_valid
 M._cache_path = CACHE_PATH
 

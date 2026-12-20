@@ -73,4 +73,7 @@ end
 -- which a 'background' flip fires too. Its own handler is registered by the
 -- setup() call above, and autocmds fire in registration order, so this one
 -- always sees the freshly rebuilt values.
-vim.api.nvim_create_autocmd("ColorScheme", { callback = paint_mode_colors })
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("modes_colors", { clear = true }),
+  callback = paint_mode_colors,
+})

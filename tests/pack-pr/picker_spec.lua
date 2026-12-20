@@ -1,3 +1,6 @@
+vim.opt.rtp:prepend(require("support.deps").path("mini.pick"))
+require("mini.pick").setup()
+
 local picker = require("plugins.pack-pr.picker")
 
 describe("pack-pr picker._build_items", function()
@@ -107,6 +110,12 @@ describe("pack-pr picker._apply (integration)", function()
     return table.concat(vim.fn.readfile(tmp), "\n")
   end
 
+  ---@param e pack-pr.Repo
+  ---@param branch string?
+  local function apply(e, branch)
+    vim.async.run(picker._apply, e, branch):wait()
+  end
+
   before_each(function()
     tmp = vim.fn.tempname() .. ".lua"
     saved = {
@@ -118,14 +127,14 @@ describe("pack-pr picker._apply (integration)", function()
     }
     notified, installed, confirmed, cmds, writes, during_install = {}, nil, false, {}, 0, nil
     install_succeeds, restart_answer = true, 1
-    install.run = function(e, branch, cb)
+    install.run = function(e, branch)
       installed = { name = e.name, branch = branch }
       -- Each test assigns this after before_each has built the closure.
       ---@cast during_install (fun())?
       if during_install then
         during_install()
       end
-      cb(install_succeeds, not install_succeeds and "boom" or nil)
+      return install_succeeds, not install_succeeds and "boom" or nil
     end
     vim.fn.writefile = function(...)
       writes = writes + 1
@@ -156,7 +165,7 @@ describe("pack-pr picker._apply (integration)", function()
 
   it("rewrites a bare spec to the PR branch, installs it, and restarts on Yes", function()
     vim.fn.writefile({ "-- header", 'vim.pack.add({ "https://github.com/o/a" })' }, tmp)
-    picker._apply(entry(), "my-branch")
+    apply(entry(), "my-branch")
     assert.is_truthy(read():find('{ src = "https://github.com/o/a", version = "my-branch" }', 1, true))
     assert.same({ name = "a", branch = "my-branch" }, installed)
     assert.same({ "restart +confirm\\ qall" }, cmds)
@@ -165,7 +174,7 @@ describe("pack-pr picker._apply (integration)", function()
   it("leaves Neovim running and says so when the restart is declined", function()
     vim.fn.writefile({ 'vim.pack.add({ "https://github.com/o/a" })' }, tmp)
     restart_answer = 2
-    picker._apply(entry(), "b")
+    apply(entry(), "b")
     assert.same({}, cmds)
     assert.equal(2, #notified)
     assert.is_truthy(assert(notified[2]).msg:find("restart to load", 1, true))
@@ -175,7 +184,7 @@ describe("pack-pr picker._apply (integration)", function()
     local original = { 'vim.pack.add({ "https://github.com/o/a" })' }
     vim.fn.writefile(original, tmp)
     install_succeeds = false
-    picker._apply(entry(), "b")
+    apply(entry(), "b")
     assert.equal(original[1], read())
     assert.is_false(confirmed)
     assert.same({}, cmds)
@@ -188,13 +197,13 @@ describe("pack-pr picker._apply (integration)", function()
     during_install = function()
       saved.writefile({ "-- edited" }, tmp)
     end
-    picker._apply(entry(), "b")
+    apply(entry(), "b")
     assert.equal("-- edited", read())
   end)
 
   it("resets a table-form spec to the default branch and restarts on Yes", function()
     vim.fn.writefile({ 'vim.pack.add({ { src = "https://github.com/o/a", version = "old" } })' }, tmp)
-    picker._apply(entry(), nil)
+    apply(entry(), nil)
     assert.is_truthy(read():find('vim.pack.add({ "https://github.com/o/a" })', 1, true))
     assert.same({ name = "a" }, installed)
     assert.same({ "restart +confirm\\ qall" }, cmds)
@@ -204,7 +213,7 @@ describe("pack-pr picker._apply (integration)", function()
     vim.fn.writefile({ 'vim.pack.add({ "https://github.com/o/a" })' }, tmp)
     writes = 0
     install_succeeds = false
-    picker._apply(entry(), nil)
+    apply(entry(), nil)
     assert.same({ name = "a" }, installed)
     assert.equal(0, writes)
   end)
@@ -213,7 +222,7 @@ describe("pack-pr picker._apply (integration)", function()
     vim.fn.writefile({ 'vim.pack.add({ "https://github.com/other/repo" })' }, tmp)
     local e = entry()
     e.src = "https://github.com/not/here"
-    picker._apply(e, "b")
+    apply(e, "b")
     assert.is_truthy(assert(notified[1]).msg:find("no spec"))
     assert.is_nil(installed)
   end)
@@ -221,8 +230,172 @@ describe("pack-pr picker._apply (integration)", function()
   it("aborts with an error when the spec file is missing", function()
     local e = entry()
     e.spec_file = "/no/such/pack-pr-test-dir/file.lua"
-    picker._apply(e, "b")
+    apply(e, "b")
     assert.is_nil(installed)
     assert.is_truthy(assert(notified[1]).msg:find("not found"))
+  end)
+end)
+
+describe("pack-pr picker.open", function()
+  local install = require("plugins.pack-pr.install")
+  local prs = require("plugins.pack-pr.prs")
+  ---@type string
+  local tmp
+  ---@type table
+  local saved
+  ---@type boolean
+  local asked
+
+  before_each(function()
+    tmp = vim.fn.tempname() .. ".lua"
+    vim.fn.writefile({ 'vim.pack.add({ "https://github.com/o/a" })' }, tmp)
+    saved = { executable = vim.fn.executable, confirm = vim.fn.confirm, notify = vim.notify }
+    asked = false
+    vim.fn.executable = function(name)
+      return name == "gh" and 1 or saved.executable(name)
+    end
+    vim.fn.confirm = function()
+      asked = true
+      return 2
+    end
+    vim.notify = function() end
+    prs._set_runner(function(_, cb)
+      cb({ code = 0, stdout = "[]", stderr = "" })
+    end)
+    -- Answers on a later tick, as a spawned process does.
+    install._set_runner(function(_, cb)
+      vim.schedule(function()
+        cb({ code = 0, stdout = "abc\nabc\n" })
+      end)
+    end)
+  end)
+
+  after_each(function()
+    vim.fn.executable, vim.fn.confirm, vim.notify = saved.executable, saved.confirm, saved.notify
+    prs._reset()
+    install._reset()
+    vim.fn.delete(tmp)
+  end)
+
+  it("installs the chosen row after the picker closes, then offers the restart", function()
+    local repos = { { repo = "o/a", src = "https://github.com/o/a", name = "a", spec_file = tmp, path = "/p" } }
+    require("support.pick").drive(function()
+      picker.open(repos)
+    end, {
+      function()
+        vim.api.nvim_input("<CR>")
+      end,
+    })
+
+    assert.is_true(vim.wait(2000, function()
+      return asked
+    end))
+  end)
+end)
+
+describe("pack-pr picker._apply (headless install)", function()
+  local git = require("support.git")
+  -- What the config's init.lua does first: load its own checkout in place of
+  -- stdpath("config"), and lock plugins beside itself.
+  local INIT = [[
+local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h")
+local config = vim.fn.stdpath("config")
+vim.opt.rtp:remove(config)
+vim.opt.rtp:remove(config .. "/after")
+vim.opt.rtp:prepend(root)
+vim.opt.rtp:append(root .. "/after")
+vim.go.packlockfile = root .. "/nvim-pack-lock.json"]]
+  ---@type string, string, string, string, string, string
+  local sandbox, src, bare, feat, main, worktree
+  ---@type table
+  local saved
+
+  ---@param path string
+  ---@return string
+  local function read(path)
+    return table.concat(vim.fn.readfile(path), "\n")
+  end
+
+  ---Write a config at `dir` whose plugin/x.lua adds the sandbox plugin on its default branch.
+  ---@param dir string
+  local function config(dir)
+    vim.fn.mkdir(dir .. "/plugin", "p")
+    vim.fn.writefile(vim.split(INIT, "\n"), dir .. "/init.lua")
+    vim.fn.writefile({ bare }, dir .. "/plugin/x.lua")
+  end
+
+  before_each(function()
+    sandbox = vim.fn.tempname()
+    local remote = sandbox .. "/remote/x.nvim"
+    vim.fn.mkdir(remote, "p")
+    git.init_repo("main", remote)
+    git.git({ "checkout", "-q", "-b", "feat" }, remote)
+    vim.fn.writefile({ "feat" }, remote .. "/feat.txt")
+    feat = git.commit("feat", remote)
+    git.git({ "checkout", "-q", "main" }, remote)
+    src = "file://" .. remote
+    -- confirm = false: the headless install's first add of the plugin has nobody to ask.
+    bare = ("vim.pack.add({ %q }, { confirm = false })"):format(src)
+
+    -- The main checkout is stdpath("config"), as ~/.config/nvim is.
+    main = sandbox .. "/xdg/nvim"
+    worktree = sandbox .. "/worktree"
+    config(main)
+    config(worktree)
+
+    saved = {
+      config_home = vim.env.XDG_CONFIG_HOME,
+      data_home = vim.env.XDG_DATA_HOME,
+      packlockfile = vim.go.packlockfile,
+      confirm = vim.fn.confirm,
+      notify = vim.notify,
+    }
+    vim.env.XDG_CONFIG_HOME = sandbox .. "/xdg"
+    vim.env.XDG_DATA_HOME = sandbox .. "/data"
+    vim.fn.confirm = function()
+      return 2
+    end
+    vim.notify = function() end
+  end)
+
+  after_each(function()
+    vim.env.XDG_CONFIG_HOME, vim.env.XDG_DATA_HOME = saved.config_home, saved.data_home
+    vim.go.packlockfile = saved.packlockfile
+    vim.fn.confirm, vim.notify = saved.confirm, saved.notify
+    vim.fn.delete(sandbox, "rf")
+  end)
+
+  ---Choose x.nvim's feat branch in a Neovim whose init.lua is `root`'s.
+  ---@param root string
+  local function choose_feat(root)
+    vim.go.packlockfile = root .. "/nvim-pack-lock.json"
+    local entry = {
+      repo = "o/x.nvim",
+      src = src,
+      name = "x.nvim",
+      spec_file = "plugin/x.lua",
+      path = sandbox .. "/data/nvim/site/pack/core/opt/x.nvim",
+    }
+    vim.async.run(picker._apply, entry, "feat"):wait(30000)
+  end
+
+  ---Assert that the feat branch is tracked and locked in `booted`'s config, and `other`'s is untouched.
+  ---@param booted string
+  ---@param other string
+  local function assert_switched(booted, other)
+    assert.is_truthy(read(booted .. "/plugin/x.lua"):find('version = "feat"', 1, true))
+    assert.equal(feat, vim.json.decode(read(booted .. "/nvim-pack-lock.json")).plugins["x.nvim"].rev)
+    assert.equal(bare, read(other .. "/plugin/x.lua"))
+    assert.equal(0, vim.fn.filereadable(other .. "/nvim-pack-lock.json"))
+  end
+
+  it("switches the worktree's config when Neovim booted from a worktree", function()
+    choose_feat(worktree)
+    assert_switched(worktree, main)
+  end)
+
+  it("switches stdpath('config') when Neovim booted from it", function()
+    choose_feat(main)
+    assert_switched(main, worktree)
   end)
 end)

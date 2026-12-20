@@ -106,7 +106,7 @@ local function to_item(row, ctx, depth, guides, crumb)
     name = node.name,
     text = node.name,
     kind = row.kind,
-    path = node.location and vim.uri_to_fname(node.location.uri) or ctx.path,
+    path = node.location and vim.uri.to_fname(node.location.uri) or ctx.path,
     lnum = range.start.line + 1,
     col = byte_col(ctx.bufnr, range.start.line, range.start.character, ctx.encoding),
     end_lnum = range["end"].line + 1,

@@ -50,6 +50,7 @@ local function ensure_loaded()
   -- Follow an appearance flip, which reloads the colorscheme. The picker reads
   -- the stored option each time it opens, so updating it in place is enough.
   vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("venv_selector_colors", { clear = true }),
     callback = function()
       require("venv-selector.config").get_user_options().selected_venv_marker_color = marker_color()
     end,

@@ -16,4 +16,4 @@ They stay in this repo so the shared palette remains a copy of Alucard for every
 
 ## Derived tints don't use OKLCH
 
-`helpers.palette.blend` mixes the red, green, and blue values as the hex code stores them, not in OKLCH. Switching would change every derived tint: the mode-colored cursor lines and the current tab's background. The question is open. A `/taste mockup`, which renders the two options side by side, would settle it.
+`helpers.palette.blend` mixes the red, green, and blue values as the hex code stores them, not in OKLCH. Switching would change every derived tint: the mode-colored cursor lines, the current tab's background, and the yank and paste flashes' fade. The question is open. A `/taste mockup`, which renders the two options side by side, would settle it.

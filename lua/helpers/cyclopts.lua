@@ -30,7 +30,7 @@ local function import_path(buf, pos)
   if not parser then
     return nil
   end
-  local tree = assert(parser:parse({ pos[1], pos[1] + 1 }))[1]
+  local tree = parser:parse({ pos[1], pos[1] + 1 })[1]
   local query = vim.treesitter.query.parse("python", LAZY_COMMAND)
   for id, node in query:iter_captures(tree:root(), buf, pos[1], pos[1] + 1) do
     if query.captures[id] == "import_path" and vim.treesitter.is_in_node_range(node, pos[1], pos[2]) then
@@ -86,7 +86,7 @@ function M.under_cursor()
     return nil
   end
   local position = { line = definition_row(vim.fn.readfile(path), attribute) or 0, character = 0 }
-  return { uri = vim.uri_from_fname(path), range = { start = position, ["end"] = position } }
+  return { uri = vim.uri.from_fname(path), range = { start = position, ["end"] = position } }
 end
 
 return M

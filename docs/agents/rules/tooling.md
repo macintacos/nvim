@@ -15,7 +15,7 @@ These rules cover the type check, linters, formatters, git hooks, and mise tasks
 - Its library is `$VIMRUNTIME`, the LuaCATS luassert and busted definitions, luacov, and the plugins in `.tests/deps`. The editor resolves those plugins only after `mise run deps` has run.
 - Keep luassert listed before busted. busted types the global `assert` from `require("luassert")`, which emmylua resolves only against a library it has already loaded.
 - Keep plenary's own luassert types excluded through its `ignoreGlobs`, because emmylua cannot read their generic aliases.
-- `types/` holds `---@meta` declarations for what emmylua cannot infer from the libraries: the mini.nvim globals, the `nvim-web-devicons` module that mini.icons mocks, and luassert's call form.
+- `types/` holds `---@meta` declarations for what emmylua cannot infer from the libraries: the mini.nvim globals, the `nvim-web-devicons` module that mini.icons mocks, and luassert's call form. Neovim 0.13 types `vim.opt` entries as `vim.Option`, which rejects assigning a scalar (`vim.opt.x = 2`), so set scalars through `vim.o`, `vim.wo` or `vim.bo`.
 
 ## Selene
 

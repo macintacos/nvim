@@ -15,6 +15,8 @@ Running `:PackPR`:
 
 The running session can't switch the branch itself: `vim.pack.update` targets the spec registered at startup, and a second `vim.pack.add` for an active plugin is ignored. A throwaway headless Neovim installs the branch and exits, so a single restart loads the new code.
 
+`:PackPR` edits the config Neovim booted from, not always `~/.config/nvim`. Booted from a worktree with `nvim -u <worktree>/init.lua`, it rewrites the worktree's spec file, and the install updates the worktree's `nvim-pack-lock.json`. The headless Neovim boots that same `init.lua`, so it registers the worktree's rewritten spec, not the one in `~/.config/nvim`. The plugins live under `stdpath("data")`, which every checkout shares, so the installed branch is the code every checkout loads.
+
 If the install does not reach the branch, `:PackPR` restores the spec file to its previous contents (when it still holds the rewrite) and reports `pack-pr: <name> did not reach <target>: <reason>`, so the next startup does not load a broken spec. The reason is either that `origin/<branch>` (or `origin/HEAD`, for a reset) was not found, or a pointer to `nvim-pack.log` under `stdpath("log")`, where `vim.pack` logs update errors.
 
 Each managed repo also gets a **default branch** row in the picker, marked with a branch glyph. It rewrites the spec back to its bare-string (default-branch) form, then installs it and offers the restart. A failed install restores the spec the same way.
@@ -45,7 +47,7 @@ An authenticated `gh` on `PATH`. If `gh` is not on `PATH`, `:PackPR` shows an er
 - `prs_spec`: PR parsing and `gh` aggregation.
 - `spec_spec`: spec rewriting.
 - `install_spec`: the headless install commands and their verification.
-- `picker_spec`: picker item-building, the row layout, and an integration test of the spec-file round-trip.
+- `picker_spec`: picker item-building, the row layout, an integration test of the spec-file round-trip, choosing a row in a real mini.pick picker, and a real headless install into a sandboxed config booted from a worktree or from `stdpath("config")`.
 - `init_spec`: `setup`, discovery through `registry()`, and the `:PackPR` / `<leader>Pp` wiring.
 
 Run them with `mise run test tests/pack-pr/`.

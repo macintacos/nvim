@@ -11,6 +11,7 @@
 ---the whole width and the preview stacks above it instead. A picker that places
 ---its own preview float calls `attach` directly.
 
+local keys = require("plugins.mini-pickers.keys")
 local windows = require("helpers.windows")
 
 local M = {}
@@ -119,7 +120,6 @@ end
 ---@param list_win integer The picker's list window.
 ---@param float_config mini-pickers.preview.FloatConfig The float's geometry, title, and footer.
 function M.attach(fill, list_win, float_config)
-  local ns = vim.api.nvim_create_namespace("mini_pick_side_preview")
   local group = vim.api.nvim_create_augroup("MiniPickers.PreviewSession", { clear = true })
   ---@type integer?
   local win
@@ -170,7 +170,7 @@ function M.attach(fill, list_win, float_config)
   end
 
   local function detach()
-    vim.on_key(nil, ns)
+    keys.on_key("preview", nil)
     vim.api.nvim_del_augroup_by_id(group)
     if win and vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_win_close(win, true)
@@ -179,9 +179,9 @@ function M.attach(fill, list_win, float_config)
 
   -- mini.pick emits no event when the current item moves, but every move is a
   -- key it reads. Scheduled so the picker has handled the key before we look.
-  vim.on_key(function()
+  keys.on_key("preview", function()
     vim.schedule(render)
-  end, ns)
+  end)
 
   -- Refresh the preview when matching lands: items arriving from an async
   -- source (rg, an LSP reply) and query changes both reset the current item

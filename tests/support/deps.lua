@@ -31,7 +31,6 @@ local plugins = {
   "mini.sessions",
   "mini.statusline",
   "mkdnflow.nvim",
-  "multicursor.nvim",
   "nvim-bqf",
   "nvim-dap",
   "nvim-dap-view",
