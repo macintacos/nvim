@@ -258,6 +258,7 @@ uv = { path = ".mise/locks/pipx-check-jsonschema/0.40.0", digest = "sha256:d6d1e
 version = "0.33.2"
 backend = "aqua:apple/pkl"
 specifiers = ["latest"]
+unsupported_platforms = ["macos-x64"]
 
 [tools.pkl."platforms.linux-arm64"]
 checksum = "sha256:c40945073fe071d085bd17559a1d7d5ec105ef2dffff4ed0f93d2e3aa365a932"
