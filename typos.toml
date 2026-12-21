@@ -9,3 +9,5 @@ unparseable = "unparseable"
 [default.extend-identifiers]
 # hk.pkl's example of a JSON Schema keyword misspelled on purpose.
 aditionalProperties = "aditionalProperties"
+# AppleScript's clipboard class for PNG data.
+PNGf = "PNGf"

@@ -17,6 +17,7 @@ This directory contains locally-defined Neovim plugins that live inside this con
 - [`pack-tweaks`](pack-tweaks/) — tweaks to Neovim's built-in `vim.pack` plugin manager, each wired through `setup()`.
 - [`pack-updates`](pack-updates/) — shows in the statusline how many installed `vim.pack` plugins have upstream commits you haven't pulled, checked in the background with `git ls-remote` and cached for 24 hours; `<leader>Pc` re-checks on demand.
 - [`projects`](projects/) — `<leader>pp` picks a project from [zoxide](https://github.com/ajeetdsouza/zoxide) and relaunches Neovim there, so the shell ends up in the new directory too.
+- [`prompt-images`](prompt-images/) — in the prompt Claude Code (`Ctrl+G`) or OpenCode (`/editor`) opens in Neovim, a pasted image path becomes an `@` mention the agent attaches as an image, and `<C-v>` saves the clipboard's image and pastes a mention of it.
 - [`scratch`](scratch/) — `<leader>wt` picks or names a per-project scratch file under `.tmp/scratch/` and opens it in a new tab; `<leader>wT` opens the pick in an 80% float.
 - [`substitute-preview`](substitute-preview/) — while you type a `:substitute`, a float lists every line it will change in the file's own colors, each match struck through and followed by its replacement.
 - [`svelte-css`](svelte-css/) — an in-process LSP server that gives a Svelte project's own CSS classes hover, go-to-definition, and references, scoped the way Svelte scopes component styles.

@@ -28,7 +28,7 @@ dotfiles deploy. Take whatever looks useful.
 
 ## Local plugins
 
-Eighteen plugins I wrote because nothing upstream did the job. Each directory has its own
+Nineteen plugins I wrote because nothing upstream did the job. Each directory has its own
 README.
 
 | Plugin | What it does |
@@ -46,6 +46,7 @@ README.
 | [`pack-tweaks`](lua/plugins/pack-tweaks/) | `<CR>` on a line in the `vim.pack` update buffer opens that commit or tag in the browser. |
 | [`pack-updates`](lua/plugins/pack-updates/) | A statusline count of plugins with upstream commits you haven't pulled, checked in the background with `git ls-remote` and cached for a day; `<leader>Pc` re-checks. |
 | [`projects`](lua/plugins/projects/) | `<leader>pp` — a [zoxide](https://github.com/ajeetdsouza/zoxide) picker that relaunches Neovim in the directory you choose, session and all. |
+| [`prompt-images`](lua/plugins/prompt-images/) | Images pasted into the prompt Claude Code or OpenCode opens in Neovim become `@` mentions the agent attaches; `<C-v>` pastes the clipboard's image where the terminal won't. |
 | [`scratch`](lua/plugins/scratch/) | `<leader>wt` — per-project scratch files under `.tmp/scratch/`, picked or named on open. |
 | [`substitute-preview`](lua/plugins/substitute-preview/) | A float that lists every line a `:s` will change as you type it, in the file's colors, each match struck through and followed by its replacement. |
 | [`svelte-css`](lua/plugins/svelte-css/) | Hover, `gd`, and `grr` for a Svelte project's own CSS classes, scoped the way Svelte scopes component styles, from an LSP server running inside Neovim. |
