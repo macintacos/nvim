@@ -23,7 +23,8 @@ local function unquote(text)
 end
 
 ---The `@` mention for pasted text that is the absolute path of an image file, keeping
----the whitespace around it, or nil for any other text.
+---the whitespace around it, or nil for any other text. A space follows a bare path: a
+---prompt that ends in a mention leaves OpenCode's file menu open, and the menu takes Enter.
 ---@param text string
 ---@param resolve fun(path: string): string? The path to mention for a pasted one, or nil when it names no file.
 ---@return string?
@@ -38,7 +39,7 @@ function M._mention(text, resolve)
   end
 
   local mention = image:find("%s") and ('@"%s"'):format(image) or "@" .. image
-  return lead .. mention .. trail
+  return lead .. mention .. (trail == "" and " " or trail)
 end
 
 ---@param path string

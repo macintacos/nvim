@@ -12,24 +12,24 @@ end
 
 describe("prompt-images", function()
   describe("_mention", function()
-    it("turns an image path into an @ mention", function()
-      assert.equal("@/tmp/rex-clipboard-1.png", prompt_images._mention("/tmp/rex-clipboard-1.png", same))
+    it("turns an image path into an @ mention and a space", function()
+      assert.equal("@/tmp/rex-clipboard-1.png ", prompt_images._mention("/tmp/rex-clipboard-1.png", same))
     end)
 
     it("quotes a path with a space", function()
-      assert.equal('@"/a b/shot.png"', prompt_images._mention("/a b/shot.png", same))
+      assert.equal('@"/a b/shot.png" ', prompt_images._mention("/a b/shot.png", same))
     end)
 
     it("unescapes a backslash-escaped path", function()
-      assert.equal('@"/a b/shot.png"', prompt_images._mention([[/a\ b/shot.png]], same))
+      assert.equal('@"/a b/shot.png" ', prompt_images._mention([[/a\ b/shot.png]], same))
     end)
 
     it("unwraps a quoted path", function()
-      assert.equal('@"/a b/shot.jpg"', prompt_images._mention("'/a b/shot.jpg'", same))
+      assert.equal('@"/a b/shot.jpg" ', prompt_images._mention("'/a b/shot.jpg'", same))
     end)
 
-    it("keeps the whitespace around the path", function()
-      assert.equal(" @/tmp/x.PNG ", prompt_images._mention(" /tmp/x.PNG ", same))
+    it("keeps the whitespace already around the path", function()
+      assert.equal(" @/tmp/x.PNG\n", prompt_images._mention(" /tmp/x.PNG\n", same))
     end)
 
     it("resolves the unescaped path, and mentions what it resolves to", function()
@@ -39,7 +39,7 @@ describe("prompt-images", function()
         return "/tmp/copy.png"
       end)
       assert.equal("/a b/shot.png", resolved)
-      assert.equal("@/tmp/copy.png", mention)
+      assert.equal("@/tmp/copy.png ", mention)
     end)
 
     it("leaves a file that is not an image alone", function()
@@ -79,7 +79,7 @@ describe("prompt-images", function()
       local image = vim.fn.tempname() .. ".png"
       vim.fn.writefile({}, image)
 
-      assert.equal("@" .. image, paste_into_new_buffer(true, image))
+      assert.equal("@" .. image .. " ", paste_into_new_buffer(true, image))
 
       vim.fn.delete(image)
     end)
@@ -91,7 +91,7 @@ describe("prompt-images", function()
       vim.fn.mkdir(vim.fs.dirname(image), "p")
       vim.fn.writefile({ "pixels" }, image)
 
-      local copy = assert(paste_into_new_buffer(true, image):match("^@(.*%.png)$"))
+      local copy = assert(paste_into_new_buffer(true, image):match("^@(.*%.png) $"))
       vim.fn.delete(uploads, "rf")
 
       assert.same({ "pixels" }, vim.fn.readfile(copy))
@@ -106,7 +106,7 @@ describe("prompt-images", function()
       vim.fn.mkdir(vim.fs.dirname(image), "p")
       vim.fn.writefile({}, image)
 
-      assert.equal("@" .. image, paste_into_new_buffer(true, image))
+      assert.equal("@" .. image .. " ", paste_into_new_buffer(true, image))
 
       vim.fn.delete(uploads, "rf")
     end)

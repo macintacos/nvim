@@ -37,6 +37,8 @@ an image. Claude Code uses the same key for pasting images into its own prompt.
 - Only a paste that is a single absolute path to an existing `.png`, `.jpg`, `.jpeg`,
   `.gif`, or `.webp` file becomes a mention. The quotes or backslash escapes a terminal
   adds around a path are removed first.
+- A space follows the mention. A prompt that ends in one leaves OpenCode's file menu open,
+  and the menu takes Enter.
 - An image uploaded to the editor's own Rex pane is copied to `$TMPDIR`, and the mention
   names the copy. Rex deletes a pane's uploads when the pane closes, so an editor in a pane
   of its own, such as a float, would take the image with it before the agent reads the prompt.
