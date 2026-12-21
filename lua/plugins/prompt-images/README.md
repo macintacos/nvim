@@ -12,7 +12,9 @@ path; in an agent prompt, the path lands as an `@` mention instead:
 What's wrong with this layout? @/var/folders/…/T/rex-clipboard-1A2B….png
 ```
 
-A path with a space is quoted, as `@"/Users/me/Library/Application Support/…/shot.png"`.
+On another machine's Rex, the image is uploaded there first, and the mention names it there.
+
+A path with a space is quoted, as `@"/Users/me/My Pictures/shot.png"`.
 Dragging an image file onto the terminal pastes its path too, so it works the same way.
 
 | Key | Mode | Does |
@@ -35,8 +37,11 @@ an image. Claude Code uses the same key for pasting images into its own prompt.
 - Only a paste that is a single absolute path to an existing `.png`, `.jpg`, `.jpeg`,
   `.gif`, or `.webp` file becomes a mention. The quotes or backslash escapes a terminal
   adds around a path are removed first.
-- `<C-v>` saves under `$TMPDIR`, not `vim.fn.tempname()`: Neovim deletes its temp
-  directory when it exits, before the agent reads the prompt.
+- An image uploaded to the editor's own Rex pane is copied to `$TMPDIR`, and the mention
+  names the copy. Rex deletes a pane's uploads when the pane closes, so an editor in a pane
+  of its own, such as a float, would take the image with it before the agent reads the prompt.
+- That copy and the image `<C-v>` saves go in `$TMPDIR`, not `vim.fn.tempname()`: Neovim
+  deletes its temp directory when it exits, before the agent reads the prompt.
 
 ## Limitations
 

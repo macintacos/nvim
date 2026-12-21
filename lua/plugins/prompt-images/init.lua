@@ -25,18 +25,19 @@ end
 ---The `@` mention for pasted text that is the absolute path of an image file, keeping
 ---the whitespace around it, or nil for any other text.
 ---@param text string
----@param is_file fun(path: string): boolean
+---@param resolve fun(path: string): string? The path to mention for a pasted one, or nil when it names no file.
 ---@return string?
-function M._mention(text, is_file)
+function M._mention(text, resolve)
   local lead, body, trail = text:match("^(%s*)(.-)(%s*)$")
   ---@cast body -nil
   local path = unquote(body)
   local extension = path:match("^/.*%.(%w+)$")
-  if not (extension and IMAGE_EXTENSIONS[extension:lower()] and is_file(path)) then
+  local image = extension and IMAGE_EXTENSIONS[extension:lower()] and resolve(path)
+  if not image then
     return nil
   end
 
-  local mention = path:find("%s") and ('@"%s"'):format(path) or "@" .. path
+  local mention = image:find("%s") and ('@"%s"'):format(image) or "@" .. image
   return lead .. mention .. trail
 end
 
@@ -45,6 +46,38 @@ end
 local function is_file(path)
   local stat = vim.uv.fs_stat(path)
   return stat ~= nil and stat.type == "file"
+end
+
+---A new path for an image that has to outlast the editor.
+---@param extension string
+---@return string
+local function lasting_path(extension)
+  -- Not vim.fn.tempname(): Neovim deletes that directory on exit, before the agent reads it.
+  return vim.fs.joinpath(vim.env.TMPDIR or "/tmp", ("nvim-clipboard-%d.%s"):format(vim.uv.hrtime(), extension))
+end
+
+---The path to mention for a pasted image, or nil when it names no file. An image that a
+---remote Rex client uploaded to this pane is copied first: Rex deletes a pane's uploads as
+---it closes, and an editor in a pane of its own closes before the agent reads the prompt.
+---@param path string
+---@return string?
+local function resolve_image(path)
+  if not is_file(path) then
+    return nil
+  end
+
+  local pane = (vim.env.REX_BLOCK or ""):match("^block:(.+)$")
+  if not (pane and path:find("/" .. pane .. "/", 1, true)) then
+    return path
+  end
+
+  local copy = lasting_path(vim.fs.ext(path))
+  local copied, err = vim.uv.fs_copyfile(path, copy)
+  if not copied then
+    vim.notify("The image will be gone once this pane closes: " .. err, vim.log.levels.WARN)
+    return path
+  end
+  return copy
 end
 
 ---Whether the buffer holds a prompt that Claude Code or OpenCode opened for editing.
@@ -57,8 +90,7 @@ end
 ---Saves the clipboard's image to a temp file and pastes a mention of it, for terminals
 ---that paste nothing when the clipboard holds only an image.
 local function paste_clipboard_image()
-  -- Not vim.fn.tempname(): Neovim deletes that directory on exit, before the agent reads it.
-  local path = vim.fs.joinpath(vim.env.TMPDIR or "/tmp", ("nvim-clipboard-%d.png"):format(vim.uv.hrtime()))
+  local path = lasting_path("png")
 
   if vim.system({ "osascript", "-e", SAVE_CLIPBOARD_IMAGE, path }):wait().code ~= 0 then
     vim.notify("The clipboard holds no image", vim.log.levels.WARN)
@@ -75,7 +107,7 @@ function M.setup()
   vim.paste = function(lines, phase)
     -- A pasted path is one line, perhaps followed by a newline.
     if phase == -1 and #lines <= 2 and is_prompt(vim.api.nvim_get_current_buf()) then
-      local mention = M._mention(table.concat(lines, "\n"), is_file)
+      local mention = M._mention(table.concat(lines, "\n"), resolve_image)
       if mention then
         lines = vim.split(mention, "\n")
       end
