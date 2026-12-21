@@ -164,6 +164,53 @@ describe("mini-pickers.preview", function()
       assert.same({ { "keys", "Comment" } }, footer)
     end)
 
+    it("draws a footer function's keys for the float's width, again on refit", function()
+      local keys = "first"
+      local seen = {}
+      ---@param win integer
+      ---@return string
+      local function footer_text(win)
+        local footer = vim.api.nvim_win_get_config(win).footer --[[@as [string, string][] ]]
+        return assert(footer[1])[1]
+      end
+      drive({
+        source = { items = { numbered_file(dir, "f", 1) } },
+        window = preview.window({
+          footer = function(width)
+            return { { keys .. " " .. width, "Comment" } }
+          end,
+        }),
+      }, {
+        function()
+          local win = assert(side_floats()[1])
+          seen.first = footer_text(win)
+          keys = "second"
+          preview.refit()
+          seen.second = footer_text(win)
+          seen.width = vim.api.nvim_win_get_width(win)
+        end,
+      })
+
+      assert.equal("first " .. seen.width, seen.first)
+      assert.equal("second " .. seen.width, seen.second)
+    end)
+
+    it("scrolls the float a line at a time", function()
+      local top
+      drive({ source = { items = { numbered_file(dir, "g", 200) } }, window = preview.window() }, {
+        function()
+          preview.scroll(3)
+          preview.scroll(-1)
+          local win = assert(side_floats()[1])
+          top = vim.api.nvim_win_call(win, function()
+            return vim.fn.line("w0")
+          end)
+        end,
+      })
+
+      assert.equal(3, top)
+    end)
+
     it("leaves pickers that did not opt in alone", function()
       local count
       drive({ source = { items = { numbered_file(dir, "d", 1) } } }, {

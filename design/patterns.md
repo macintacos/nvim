@@ -20,6 +20,10 @@ A centered picker whose preview is a few lines of detail, rather than a file, st
 
 A picker's keys show as a keybar on the right of the side preview's bottom border, such as `⌥x exclude  ⌥o only` for the live grep. Keys take the border text's color and labels the dimmer `MiniPickKeybarLabel`. State that differs from the defaults goes in the list's footer rather than in a row of its own, so the keybar and the state cost no rows.
 
+A picker whose letter keys act on the current item has two modes, as Neovim does (`lua/plugins/wrk-refs/`). It opens in insert mode, where every key types into the query. Enter switches it to normal mode, so Enter no longer chooses and a letter key does. In normal mode `j` and `k` move, the keybar's letters act, and `i` goes back to insert mode. The prompt shows the mode: its prefix is green with a caret in insert mode, and purple with no caret in normal mode. The keybar lists only the current mode's keys.
+
+When a picker's rows fall into groups, a rule such as `── Other repos ───` sits above the first row of each group after the first, so the boundary holds while the query filters the rows.
+
 The substitute preview spans the editor's foot just above the statusline, where `'inccommand'`'s split would open (`lua/plugins/substitute-preview/`). Its rows copy the lines a `:s` changes, in their syntax colors, behind a gutter of their line numbers that ends in the statuscolumn's `▏`. The title counts the matches and the footer counts the lines that didn't fit.
 
 ## Mode colors
@@ -28,8 +32,8 @@ Each mode has one color. The statusline's mode section shows it, and `plugin/mod
 
 | Mode | Color | Shows on |
 | --- | --- | --- |
-| Normal | purple | statusline |
-| Insert | green | statusline, cursor line |
+| Normal | purple | statusline, a two-mode picker's prompt |
+| Insert | green | statusline, cursor line, a two-mode picker's prompt |
 | Visual, select | pink | statusline, cursor |
 | Replace | orange | statusline, cursor line |
 | Command | cyan | statusline |
@@ -54,6 +58,8 @@ Outside the mode colors above, use a hue only for the meanings below, and add a 
 | red | Errors, removed lines, unmatched brackets, and breakpoints |
 | orange | Changed lines |
 | yellow | The cursor line number in normal mode, scratch files, and the line the debugger stopped on |
+
+A wrk task's state takes a diagnostic group's color, matching the colors wrk's terminal dashboard gives the states: `DiagnosticInfo` for a task in progress or prepared, `DiagnosticError` for a blocked or unreachable one, `DiagnosticWarn` for a parked one, `DiagnosticOk` for a done one, and `Comment` for a dropped one. Each state has its own octicon, so the icon names the state without the color.
 
 ## Signals besides color
 

@@ -60,6 +60,13 @@ end
 ---A preview float's config against the list's current one; nil while there's no room for it.
 ---@alias mini-pickers.preview.FloatConfig fun(list: mini-pickers.preview.Placement): vim.api.keyset.win_config?
 
+---Chunks for the right of the preview's bottom border, or a function of the float's width that returns them.
+---@alias mini-pickers.preview.Footer [string, string][]|fun(width: integer): [string, string][]
+
+---The attached preview's float and the function that re-places it; nil while none is attached.
+---@type { win: fun(): (integer?), place: fun() }?
+local active
+
 ---Float config for the preview, placed against the list window per `layout`.
 ---@param list mini-pickers.preview.Placement The list window's current config.
 ---@param layout { beside?: integer, above?: integer }
@@ -100,7 +107,7 @@ local function window_config()
 end
 
 ---Picker `window` option that opts into the side preview.
----@param opts? { footer?: [string, string][] } `footer` goes on the preview's bottom border.
+---@param opts? { footer?: mini-pickers.preview.Footer } `footer` goes on the preview's bottom border.
 ---@return table
 function M.window(opts)
   return { config = window_config, preview_footer = opts and opts.footer }
@@ -170,6 +177,7 @@ function M.attach(fill, list_win, float_config)
   end
 
   local function detach()
+    active = nil
     keys.on_key("preview", nil)
     vim.api.nvim_del_augroup_by_id(group)
     if win and vim.api.nvim_win_is_valid(win) then
@@ -195,16 +203,49 @@ function M.attach(fill, list_win, float_config)
   -- Tear the preview down with the picker it belongs to.
   vim.api.nvim_create_autocmd("User", { group = group, pattern = "MiniPickStop", once = true, callback = detach })
 
+  active = {
+    win = function()
+      return win
+    end,
+    place = place,
+  }
   place()
 end
 
+---Re-place the attached preview, so a footer function draws again.
+function M.refit()
+  if active then
+    active.place()
+  end
+end
+
+---Scroll the attached preview by `lines`, down when positive.
+---@param lines integer
+function M.scroll(lines)
+  local win = active and active.win()
+  if not (win and vim.api.nvim_win_is_valid(win)) or lines == 0 then
+    return
+  end
+  local key = vim.keycode(lines > 0 and "<C-e>" or "<C-y>")
+  vim.api.nvim_win_call(win, function()
+    vim.cmd.normal({ math.abs(lines) .. key, bang = true })
+  end)
+  vim.cmd.redraw()
+end
+
 ---The side preview's config against the list: beside it, above it, or nil when neither fits.
----@param footer? [string, string][]
+---@param footer? mini-pickers.preview.Footer
 ---@return mini-pickers.preview.FloatConfig
 local function side_float(footer)
   return function(list)
     local layout = current_layout()
-    return (layout.beside or layout.above) and M._float_config(list, layout, footer) or nil
+    if not (layout.beside or layout.above) then
+      return nil
+    end
+    if type(footer) == "function" then
+      return M._float_config(list, layout, footer(layout.beside or list.width))
+    end
+    return M._float_config(list, layout, footer)
   end
 end
 

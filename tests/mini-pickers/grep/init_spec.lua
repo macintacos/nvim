@@ -276,7 +276,6 @@ describe("grep", function()
             name = (MiniPick.get_picker_opts() or { source = {} }).source.name
           end,
         })
-        -- `drive` returns once the first picker stops; the reopened one runs on.
         assert.is_true(vim.wait(2000, function()
           return name ~= nil and not MiniPick.is_picker_active()
         end))

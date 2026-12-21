@@ -30,8 +30,8 @@ local function set_picker_match_hl(p)
   vim.api.nvim_set_hl(0, "MiniPickPreviewRegion", { fg = p.bg1, bg = p.cyan.base, bold = true })
 end
 
--- Without a palette file the feedback groups, the grep keybar's labels, the
--- folded-line cue, the substitute preview's marks and the debugger's signs borrow
+-- Without a palette file the feedback groups, the grep keybar's labels, the wrk
+-- picker's normal-mode prompt and task titles, the folded-line cue, the substitute preview's marks and the debugger's signs borrow
 -- the scheme's, so yanks, pastes, hovered links, the keybar, the cue, the marks and
 -- the signs still show; the palette's colors replace them.
 local function set_feedback_fallback_hl()
@@ -41,6 +41,8 @@ local function set_feedback_fallback_hl()
     LinkHover = "Visual",
     LinkHoverIcon = "Visual",
     MiniPickKeybarLabel = "Comment",
+    MiniPickPromptPrefixNormal = "Statement",
+    MiniPickWrkGoal = "Title",
     GoFoldsCue = "Comment",
     -- Not Search: the substitute float remaps the search groups to nothing.
     SubstitutePreviewMatch = "Visual",
@@ -220,6 +222,9 @@ local function plugin_groups(p, background)
     BlinkCmpSignatureHelpBorder = { link = "FloatBorder" },
     MiniPickMatchCurrent = { bg = p.sel0 },
     MiniPickPromptPrefix = { fg = p.green.base },
+    -- The wrk task picker's prompt in normal mode, purple as the statusline marks normal mode.
+    MiniPickPromptPrefixNormal = { fg = p.purple.base, bold = true },
+    MiniPickWrkGoal = { fg = p.fg1, bold = true },
     MiniPickHeader = { fg = p.comment },
     -- The live grep's keybar: keys in the border text's color, labels dimmer.
     MiniPickKeybarLabel = { fg = p.comment },
