@@ -7,6 +7,7 @@ vim.pack.add({ "https://github.com/jakewvincent/mkdnflow.nvim" })
 -- <Space> leader namespace. With g:maplocalleader = "," these resolve to
 -- ",X" buffer-local mappings on each FileType=markdown event.
 require("mkdnflow").setup({
+  foldtext = { object_count_icon_set = "nerdfont" },
   mappings = {
     -- Insert-mode <Tab>/<S-Tab> are mapped in after/ftplugin/markdown.lua instead:
     -- every mkdnflow command for them indents only part of what we want -- MkdnTab
