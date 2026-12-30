@@ -468,6 +468,25 @@ local outline_follow_probe = stepping(
   }
 )
 
+-- The line the code's cursor is on in nested.lua, as the outline takes focus, moves
+-- between rows, and closes, and then a jump back.
+local outline_reveal_probe = stepping(
+  [[
+  local code = vim.api.nvim_get_current_win()
+  local function seen()
+    return { line = vim.api.nvim_win_get_cursor(code)[1], in_outline = vim.bo.filetype == "aerial" }
+  end
+]],
+  {
+    { keys = "8G<Space>jo", see = "seen()" },
+    { keys = "j", see = "seen()" },
+    { keys = "k", see = "seen()" },
+    { keys = "j", see = "seen()" },
+    { keys = "<Space>jo", see = "seen()" },
+    { keys = "<C-o>", see = "seen()" },
+  }
+)
+
 -- What the tabline and statusline name while the outline has focus.
 local outline_names_probe = stepping([[vim.cmd("tab split")]], {
   {
@@ -668,19 +687,7 @@ describe("startup", function()
   end)
 
   describe("symbol outline", function()
-    it("opens focused at the right edge, takes focus back, and closes from inside", function()
-      local seen = boot(dir, outline_toggle_probe).value
-
-      local open = { "lua", "lua", "aerial" }
-      assert.same({
-        { columns = open, focused = "aerial", in_code = false },
-        { columns = open, focused = "lua", in_code = true },
-        { columns = open, focused = "aerial", in_code = false },
-        { columns = { "lua", "lua" }, focused = "lua", in_code = true },
-      }, seen)
-    end)
-
-    it("selects the innermost symbol around the cursor, or between symbols the one above", function()
+    local function write_nested()
       vim.fn.writefile({
         "local M = {}",
         "",
@@ -694,10 +701,40 @@ describe("startup", function()
         "",
         "return M",
       }, dir .. "/nested.lua")
+    end
+
+    it("opens focused at the right edge, takes focus back, and closes from inside", function()
+      local seen = boot(dir, outline_toggle_probe).value
+
+      local open = { "lua", "lua", "aerial" }
+      assert.same({
+        { columns = open, focused = "aerial", in_code = false },
+        { columns = open, focused = "lua", in_code = true },
+        { columns = open, focused = "aerial", in_code = false },
+        { columns = { "lua", "lua" }, focused = "lua", in_code = true },
+      }, seen)
+    end)
+
+    it("selects the innermost symbol around the cursor, or between symbols the one above", function()
+      write_nested()
       local seen = boot(dir, outline_follow_probe, { "-c", "edit nested.lua" })
 
       -- The last from column 0 of the line `inner` starts on, left of its indented start.
       assert.same({ "inner", "M.outer", "M.outer", "inner" }, seen.value)
+    end)
+
+    it("moves the code to the selected symbol, once focused and moved, with one jump back", function()
+      write_nested()
+      local seen = boot(dir, outline_reveal_probe, { "-c", "edit nested.lua" })
+
+      assert.same({
+        { line = 8, in_outline = true },
+        { line = 4, in_outline = true },
+        { line = 3, in_outline = true },
+        { line = 4, in_outline = true },
+        { line = 4, in_outline = false },
+        { line = 8, in_outline = false },
+      }, seen.value)
     end)
 
     it("leaves the tab and statusline naming the file while it has focus", function()

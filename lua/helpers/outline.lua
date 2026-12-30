@@ -115,4 +115,41 @@ function M.source_win(win)
   return source and vim.api.nvim_win_is_valid(source) and source or win
 end
 
+---Show the outline's selected symbol in the window it outlines, keeping focus in the
+---outline. Does nothing on the row of the symbol the code's cursor is already in, so
+---focusing the outline leaves that cursor where it was.
+function M.reveal()
+  local outline = vim.api.nvim_get_current_win()
+  local win = M.source_win(outline)
+  -- Until its first render, the outline's cursor isn't on a symbol yet.
+  if not vim.b.rendered or vim.api.nvim_win_get_buf(win) ~= vim.b.source_buffer then
+    return
+  end
+
+  local symbols = require("aerial.data").get_or_create(0)
+  local row = vim.api.nvim_win_get_cursor(outline)[1]
+  local item, current = symbols:item(row), symbols.positions[win]
+  if not item or (current and current.lnum == row) then
+    return
+  end
+
+  local name = item.selection_range or item
+  vim.api.nvim_win_call(win, function()
+    -- One jumplist entry for the whole trip, where the cursor was before it.
+    if not vim.deep_equal(vim.w.outline_revealed, vim.api.nvim_win_get_cursor(0)) then
+      vim.cmd("normal! m'")
+    end
+    vim.api.nvim_win_set_cursor(0, { name.lnum, name.col })
+    vim.w.outline_revealed = vim.api.nvim_win_get_cursor(0)
+    vim.cmd("normal! zz")
+  end)
+  require("dropbar.utils").bar.exec("update", { win = win })
+
+  -- Marked here rather than by aerial's update_position, which would move the outline's
+  -- cursor too, trapping it where two symbols start at the same place.
+  symbols.positions[win] = { lnum = row, closest_symbol = item, exact_symbol = item, relative = "exact" }
+  symbols.last_win = win
+  require("aerial.render").update_highlights(0)
+end
+
 return M

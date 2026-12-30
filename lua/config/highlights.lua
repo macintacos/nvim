@@ -243,6 +243,8 @@ local function plugin_groups(p, background)
     -- The outline's row for the symbol the cursor is in, marked as the pickers mark the
     -- current tab and branch, and tree lines the color <leader>ji draws them in.
     AerialLine = { fg = p.purple.base, bold = true },
+    -- sel0 stands out too much for a band that stays on screen beside the code.
+    OutlineSelected = { bg = require("helpers.palette").blend(p.bg1, p.purple.base, 0.14) },
     AerialGuide = { link = "Comment" },
     GotolineSelected = { bg = p.sel0 },
     GotolineMatch = { fg = p.cyan.base },

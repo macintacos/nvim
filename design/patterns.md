@@ -12,7 +12,9 @@ Each window's filename floats bottom-right in an incline label (`plugin/incline.
 
 The symbol outline is a sidebar at the editor's right edge, which `<leader>jo` opens and focuses (`lua/helpers/outline.lua`). It filters symbols by the same kinds as the `<leader>ji` symbol picker and draws the same tree. Tree lines take the comment color, and each symbol's icon takes its mini.icons color. The outline opens at a fifth of the editor's width, between 24 and 44 columns, and keeps that width when the file changes, so the code beside it doesn't reflow.
 
-The selection band (`sel0`) marks the outline's selected row. Bold purple marks the whole row of the current symbol, which is the innermost one around the code's cursor, or the top-level one above when the cursor is between symbols. The selected row follows the current symbol until you focus the outline and move through it. While the outline has focus, the tabline and statusline still name the file.
+The outline's selected row is the current symbol: the innermost one around the code's cursor, or the top-level one above when the cursor is between symbols, or the first one when none is above. The whole row is bold purple, on a band of purple at 14% over `bg1`. The band is fainter against `bg1` than the pickers' `sel0`, because the outline stays on screen while you edit.
+
+The outline and the code follow each other. Moving the code's cursor moves the selected row. Moving through the outline moves the code's cursor to the selected symbol and centers that line in its window. Focusing the outline without moving leaves the code where it was. While the outline has focus, the tabline and statusline still name the file.
 
 ## Floats
 
