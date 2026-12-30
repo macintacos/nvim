@@ -4,6 +4,8 @@ vim.pack.add({ "https://github.com/RRethy/vim-illuminate" })
 
 require("illuminate").configure({
   delay = 200,
+  -- Its defaults, and the symbol outline.
+  filetypes_denylist = { "dirbuf", "dirvish", "fugitive", "aerial" },
   large_file_cutoff = 2000,
   large_file_overrides = { providers = { "lsp" } },
 })

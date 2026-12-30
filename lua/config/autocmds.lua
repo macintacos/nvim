@@ -256,10 +256,11 @@ vim.api.nvim_create_autocmd({ "WinNew", "BufWinEnter" }, {
 })
 
 -- Sets cursorcolumn only in the windows that have focus. mini.files is left out:
--- it conceals each line's path prefix, so the column lands right of the cursor.
+-- it conceals each line's path prefix, so the column lands right of the cursor. So is
+-- the symbol outline, a list whose rows are all there is to select.
 vim.api.nvim_create_autocmd({ "WinEnter", "BufEnter" }, {
   callback = function()
-    vim.wo.cursorcolumn = vim.bo.filetype ~= "minifiles"
+    vim.wo.cursorcolumn = not vim.list_contains({ "minifiles", "aerial" }, vim.bo.filetype)
   end,
 })
 vim.api.nvim_create_autocmd({ "WinLeave" }, {

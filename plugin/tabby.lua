@@ -19,18 +19,19 @@ local function is_float(win)
 end
 
 ---The window a tab's label names: its focused one, or while a float such as a picker
----has focus, the window the float was entered from.
+---has focus, the window the float was entered from. For the symbol outline, that is the
+---window it outlines.
 ---@param tabid integer
 ---@return integer
 local function labeled_win(tabid)
   local win = vim.api.nvim_tabpage_get_win(tabid)
   if not is_float(win) then
-    return win
+    return require("helpers.outline").source_win(win)
   end
   local nr = vim.api.nvim_tabpage_get_number(tabid)
   local prev = vim.fn.win_getid(vim.fn.tabpagewinnr(nr, "#"), nr)
   if prev ~= 0 and not is_float(prev) then
-    return prev
+    return require("helpers.outline").source_win(prev)
   end
   -- Floats sit at the end of the window list.
   return vim.api.nvim_tabpage_list_wins(tabid)[1] --[[@as integer]]

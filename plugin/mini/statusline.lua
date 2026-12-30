@@ -57,16 +57,21 @@ local function section_pack_updates(args)
   return ""
 end
 
----The current file's path from its repo root, or mini's own filename section outside a repo.
+---The path of the file in `buf` from its repo root, or mini's own filename section outside
+---a repo.
 ---@param args { trunc_width: integer }
+---@param buf integer
 ---@return string
-local function section_filename(args)
-  local root = vim.bo.buftype == "" and vim.fs.root(0, ".git")
-  local name = vim.fs.normalize(vim.api.nvim_buf_get_name(0))
-  if not root or not vim.startswith(name, root .. "/") then
-    return MiniStatusline.section_filename(args)
+local function section_filename(args, buf)
+  local root = vim.bo[buf].buftype == "" and vim.fs.root(buf, ".git")
+  local name = vim.fs.normalize(vim.api.nvim_buf_get_name(buf))
+  local in_repo = root and vim.startswith(name, root .. "/")
+  local path = (in_repo and name:sub(#root + 2) or name):gsub("%%", "%%%%")
+  -- `%F`, `%m`, and `%r` read the current buffer, which is the outline's while it has focus.
+  if buf ~= vim.api.nvim_get_current_buf() then
+    return path .. (vim.bo[buf].modified and "[+]" or "")
   end
-  return name:sub(#root + 2):gsub("%%", "%%%%") .. "%m%r"
+  return in_repo and path .. "%m%r" or MiniStatusline.section_filename(args)
 end
 
 ---`icon` in its own color, then `text`, on a pill with rounded ends, or both padded plainly
@@ -112,8 +117,10 @@ require("mini.statusline").setup({
       local diff = MiniStatusline.section_diff({ trunc_width = 75 })
       local diagnostics = MiniStatusline.section_diagnostics({ trunc_width = 75 })
       local lsp = MiniStatusline.section_lsp({ trunc_width = 75 })
-      local filename = section_filename({ trunc_width = 140 })
-      local icon, icon_hl = MiniIcons.get("file", vim.api.nvim_buf_get_name(0))
+      local win = require("helpers.outline").source_win(vim.api.nvim_get_current_win())
+      local buf = vim.api.nvim_win_get_buf(win)
+      local filename = section_filename({ trunc_width = 140 }, buf)
+      local icon, icon_hl = MiniIcons.get("file", vim.api.nvim_buf_get_name(buf))
       local location = MiniStatusline.section_location({ trunc_width = 75 })
       local search = MiniStatusline.section_searchcount({ trunc_width = 75 })
       local updates = section_pack_updates({ trunc_width = 75 })

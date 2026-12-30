@@ -397,30 +397,93 @@ vim.defer_fn(function()
 end, 1500)
 ]]
 
--- Toggles the symbol outline twice from the left of two splits, reporting the filetype
--- of each window from left to right after each press.
-local outline_probe = [[
+---A collector that runs `prepare`, then types each step's keys and reports, as a list,
+---what the step's Lua expression evaluates to 300ms later.
+---@param prepare string
+---@param steps { keys: string, see: string }[]
+---@return string
+local function stepping(prepare, steps)
+  local list = vim.tbl_map(function(step)
+    return ("{ %q, function() return %s end }"):format(step.keys, step.see)
+  end, steps)
+  return ([[
 vim.defer_fn(function()
+  %s
+  local steps, seen = { %s }, {}
+  local function step(i)
+    if not steps[i] then
+      vim.fn.writefile({ vim.json.encode({ value = seen }) }, %%q)
+      return vim.cmd("qa!")
+    end
+    vim.api.nvim_input(steps[i][1])
+    vim.defer_fn(function()
+      seen[i] = steps[i][2]()
+      step(i + 1)
+    end, 300)
+  end
+  step(1)
+end, 1500)
+]]):format(prepare, table.concat(list, ", "))
+end
+
+-- Opens the outline from the left of two splits, focuses it again from the code, then
+-- closes it from inside.
+local outline_toggle_probe = stepping(
+  [[
   vim.cmd("vsplit | wincmd h")
   local code = vim.api.nvim_get_current_win()
-  local function columns()
-    return vim.tbl_map(function(leaf)
+  local function seen()
+    local columns = vim.tbl_map(function(leaf)
       return vim.bo[vim.api.nvim_win_get_buf(leaf[2])].filetype
     end, vim.fn.winlayout()[2])
+    return { columns = columns, focused = vim.bo.filetype, in_code = vim.api.nvim_get_current_win() == code }
   end
+]],
+  {
+    { keys = "<Space>jo", see = "seen()" },
+    { keys = "<C-w>p", see = "seen()" },
+    { keys = "<Space>jo", see = "seen()" },
+    { keys = "<Space>jo", see = "seen()" },
+  }
+)
 
-  vim.api.nvim_input("<Space>jo")
-  vim.defer_fn(function()
-    local report = { opened = columns(), focus_kept = vim.api.nvim_get_current_win() == code }
-    vim.api.nvim_input("<Space>jo")
-    vim.defer_fn(function()
-      report.closed = columns()
-      vim.fn.writefile({ vim.json.encode({ value = report }) }, %q)
-      vim.cmd("qa!")
-    end, 300)
-  end, 300)
-end, 1500)
-]]
+-- The symbol on the outline's selected row as the cursor moves through nested.lua.
+local outline_follow_probe = stepping(
+  [[
+  local function selected()
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local buf = vim.api.nvim_win_get_buf(win)
+      if vim.bo[buf].filetype == "aerial" then
+        local row = vim.api.nvim_win_get_cursor(win)[1]
+        return vim.fn.matchstr(vim.api.nvim_buf_get_lines(buf, row - 1, row, true)[1], "[A-Za-z.]*$")
+      end
+    end
+  end
+]],
+  {
+    { keys = "5G<Space>jo", see = "selected()" },
+    { keys = "<C-w>p8G", see = "selected()" },
+    { keys = "11G", see = "selected()" },
+    { keys = "4G0", see = "selected()" },
+  }
+)
+
+-- What the tabline and statusline name while the outline has focus.
+local outline_names_probe = stepping([[vim.cmd("tab split")]], {
+  {
+    keys = "<Space>jo",
+    see = [[{
+      focused = vim.bo.filetype,
+      tabline = vim.api.nvim_eval_statusline(vim.o.tabline, { use_tabline = true }).str,
+      statusline = vim.api.nvim_eval_statusline(vim.o.statusline, {}).str,
+    }]],
+  },
+})
+
+-- The outline's text, trimmed, for a file that has no symbols.
+local outline_empty_probe = stepping("", {
+  { keys = "<Space>jo", see = [[vim.trim(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), "\n"))]] },
+})
 
 ---A collector that opens the symbol outline in two tabs, writes a session to `sessions`
 ---as quitting does, and reports how many windows reading it back leaves in each tab.
@@ -432,9 +495,9 @@ vim.defer_fn(function()
   MiniSessions.config.directory = %q
   -- Outside the temp directories, whose buffers never reach a session.
   vim.cmd.edit(%q)
-  vim.cmd("AerialToggle!")
-  vim.cmd("tab split")
-  vim.cmd("AerialToggle!")
+  require("helpers.outline").toggle()
+  vim.cmd("wincmd p | tab split")
+  require("helpers.outline").toggle()
   local function count()
     return vim.tbl_map(function(tab)
       return #vim.tbl_filter(function(win)
@@ -604,10 +667,54 @@ describe("startup", function()
     end)
   end)
 
-  it("toggles the symbol outline at the right edge, leaving the cursor in the code", function()
-    local seen = boot(dir, outline_probe)
+  describe("symbol outline", function()
+    it("opens focused at the right edge, takes focus back, and closes from inside", function()
+      local seen = boot(dir, outline_toggle_probe).value
 
-    assert.same({ opened = { "lua", "lua", "aerial" }, focus_kept = true, closed = { "lua", "lua" } }, seen.value)
+      local open = { "lua", "lua", "aerial" }
+      assert.same({
+        { columns = open, focused = "aerial", in_code = false },
+        { columns = open, focused = "lua", in_code = true },
+        { columns = open, focused = "aerial", in_code = false },
+        { columns = { "lua", "lua" }, focused = "lua", in_code = true },
+      }, seen)
+    end)
+
+    it("selects the innermost symbol around the cursor, or between symbols the one above", function()
+      vim.fn.writefile({
+        "local M = {}",
+        "",
+        "function M.outer()",
+        "  local function inner()",
+        "    return 1",
+        "  end",
+        "",
+        "  return inner()",
+        "end",
+        "",
+        "return M",
+      }, dir .. "/nested.lua")
+      local seen = boot(dir, outline_follow_probe, { "-c", "edit nested.lua" })
+
+      -- The last from column 0 of the line `inner` starts on, left of its indented start.
+      assert.same({ "inner", "M.outer", "M.outer", "inner" }, seen.value)
+    end)
+
+    it("leaves the tab and statusline naming the file while it has focus", function()
+      ---@type { focused: string, tabline: string, statusline: string }
+      local seen = boot(dir, outline_names_probe).value[1]
+
+      assert.equal("aerial", seen.focused)
+      assert.is_nil(seen.tabline:find("No Name", 1, true))
+      assert.matches("probe%.lua", seen.statusline)
+    end)
+
+    it("says only that a file without symbols has none", function()
+      vim.fn.writefile({ "plain text" }, dir .. "/plain.txt")
+      local seen = boot(dir, outline_empty_probe, { "-c", "edit plain.txt" })
+
+      assert.same({ "No symbols" }, seen.value)
+    end)
   end)
 
   it("leaves the symbol outline out of a session, which would restore it empty", function()

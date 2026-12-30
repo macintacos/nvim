@@ -549,7 +549,7 @@ vim.schedule(function()
       { "<leader>j", group = "jump to...", icon = { icon = "󰌑", color = "yellow" } },
       { "<leader>ji", pick("lsp", { scope = "document_symbol" }), desc = "Symbols in File", icon = { icon = "󰠱", color = "yellow" } },
       { "<leader>jI", pick("lsp", { scope = "workspace_symbol_live" }), desc = "Symbols in Workspace", icon = { icon = "󰠲", color = "yellow" } },
-      { "<leader>jo", Cmd("AerialToggle!"), desc = "Symbol Outline (sidebar)", icon = { icon = "󰙅", color = "yellow" } },
+      { "<leader>jo", function() require("helpers.outline").toggle() end, desc = "Symbol Outline (sidebar)", icon = { icon = "󰙅", color = "yellow" } },
       { "<leader>jm", pick("lsp", { scope = "document_symbol", kinds = Kinds.FUNCTIONS, name = "LSP (functions)" }), desc = "Functions in File", icon = { icon = "󰊕", color = "yellow" } },
       { "<leader>jM", pick("lsp", { scope = "workspace_symbol", kinds = Kinds.FUNCTIONS, name = "LSP (workspace functions)" }), desc = "Functions in Workspace", icon = { icon = "󰊕", color = "yellow" } },
       { "<leader>jv", pick("lsp", { scope = "document_symbol", kinds = Kinds.VARIABLES, name = "LSP (variables)" }), desc = "Variables in File", icon = { icon = "󰫧", color = "yellow" } },

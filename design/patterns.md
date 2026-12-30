@@ -10,6 +10,10 @@ The tabline shows tab pages, not buffers, as rounded pills sized to their names 
 
 Each window's filename floats bottom-right in an incline label (`plugin/incline.lua`): the file's icon on its own color, then the name in bold. The statuscolumn draws the fold, sign, and number columns and ends in a `▏` separator (`plugin/mini/statuscolumn.lua`).
 
+The symbol outline is a sidebar at the editor's right edge, which `<leader>jo` opens and focuses (`lua/helpers/outline.lua`). It filters symbols by the same kinds as the `<leader>ji` symbol picker and draws the same tree. Tree lines take the comment color, and each symbol's icon takes its mini.icons color. The outline opens at a fifth of the editor's width, between 24 and 44 columns, and keeps that width when the file changes, so the code beside it doesn't reflow.
+
+The selection band (`sel0`) marks the outline's selected row. Bold purple marks the whole row of the current symbol, which is the innermost one around the code's cursor, or the top-level one above when the cursor is between symbols. The selected row follows the current symbol until you focus the outline and move through it. While the outline has focus, the tabline and statusline still name the file.
+
 ## Floats
 
 Every float takes a rounded border (`'winborder'` in `lua/config/options.lua`). Borders are `bg4`. The float itself is `bg0` in dark mode and `bg1` in light mode, so it never sits brighter than the editor. Lazygit's float is the exception: it takes a blank column on its left and right instead of a border, since lazygit draws its own panel borders (`plugin/snacks.lua`).
@@ -54,7 +58,7 @@ Outside the mode colors above, use a hue only for the meanings below, and add a 
 | cyan | Matched characters in every picker and in completion, keys in data files, links and URLs |
 | green | Prompt prefixes, success, added lines, the plugin-update count |
 | pink | Jump labels |
-| purple | The current tab's number, the current branch's icon in the branch picker, the indent scope line, the paste flash |
+| purple | The current tab's number, the current branch's icon in the branch picker, the current symbol in the symbol outline, the indent scope line, the paste flash |
 | red | Errors, removed lines, unmatched brackets, and breakpoints |
 | orange | Changed lines |
 | yellow | The cursor line number in normal mode, scratch files, and the line the debugger stopped on |

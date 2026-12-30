@@ -240,6 +240,10 @@ local function plugin_groups(p, background)
     SubstitutePreviewMatch = { fg = p.fg1, bg = p.sel1, bold = true },
     SubstitutePreviewDelete = { bg = p.diff.delete_text, strikethrough = true },
     SubstitutePreviewAdd = { bg = p.diff.add_text, bold = true },
+    -- The outline's row for the symbol the cursor is in, marked as the pickers mark the
+    -- current tab and branch, and tree lines the color <leader>ji draws them in.
+    AerialLine = { fg = p.purple.base, bold = true },
+    AerialGuide = { link = "Comment" },
     GotolineSelected = { bg = p.sel0 },
     GotolineMatch = { fg = p.cyan.base },
     SnacksPickerMatch = { fg = p.cyan.base },
