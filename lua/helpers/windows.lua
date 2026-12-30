@@ -14,6 +14,17 @@ function M.close_all_floating_wins()
   end
 end
 
+---Closes the symbol outline in every tab - runs before a session is written, which
+---would restore its window as an empty one
+function M.close_outlines()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "aerial" then
+      -- Neovim refuses to close its last window.
+      pcall(vim.api.nvim_win_close, win, true)
+    end
+  end
+end
+
 ---Fraction of the editor a centered float covers, per axis.
 local CENTERED_SCALE = 0.8
 

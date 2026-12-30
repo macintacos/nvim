@@ -18,4 +18,16 @@ describe("mini-pickers.kinds", function()
       assert.is_true(assert(kinds.for_filetype("go")).Package)
     end)
   end)
+
+  describe("by_filetype", function()
+    it("lists the declaration kinds for a filetype without a rule of its own", function()
+      local listed = kinds.by_filetype()._ --[[@as string[] ]]
+      assert.is_true(vim.list_contains(listed, "Function"))
+      assert.is_false(vim.list_contains(listed, "Array"))
+    end)
+
+    it("marks data filetypes as keeping every kind", function()
+      assert.is_false(kinds.by_filetype().toml)
+    end)
+  end)
 end)

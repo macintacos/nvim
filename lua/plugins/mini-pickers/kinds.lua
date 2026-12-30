@@ -1,7 +1,8 @@
 ---Which LSP symbol kinds are worth listing, per filetype.
 ---
----Both symbol pickers ask the same question — "what counts as an outline entry
----in this buffer?" — so they ask it here rather than each keeping its own rule.
+---Both symbol pickers and aerial.nvim's sidebar ask the same question — "what
+---counts as an outline entry in this buffer?" — so they ask it here rather than
+---each keeping its own rule.
 
 local M = {}
 
@@ -46,6 +47,18 @@ function M.for_filetype(ft)
     return nil
   end
   return vim.deepcopy(DECLARATIONS)
+end
+
+---The same rule as `for_filetype`, in the shape of aerial.nvim's `filter_kind`: `_`
+---covers every filetype without a key, and `false` keeps every kind.
+---@return table<string, string[]|false>
+function M.by_filetype()
+  ---@type table<string, string[]|false>
+  local map = { _ = vim.tbl_keys(DECLARATIONS) }
+  for ft in pairs(KEEP_EVERY_KIND) do
+    map[ft] = false
+  end
+  return map
 end
 
 return M

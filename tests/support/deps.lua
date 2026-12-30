@@ -12,6 +12,7 @@ M.dir = root .. "/.tests/deps"
 
 ---@type string[]
 local plugins = {
+  "aerial.nvim",
   "agentcomplete.nvim",
   "blink.cmp",
   "blink.lib",

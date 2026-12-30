@@ -4,6 +4,10 @@
       "rev": "3740b81196e895e3db01f34a0afcb79a4a9bc475",
       "src": "https://github.com/mong8se/actually.nvim"
     },
+    "aerial.nvim": {
+      "rev": "ca2041d96baf18b5e7374a7ec4c1c292834aaade",
+      "src": "https://github.com/stevearc/aerial.nvim"
+    },
     "agentcomplete.nvim": {
       "rev": "37d5d40790490b9ee5a3a688ab3d37f700490728",
       "src": "https://github.com/macintacos/agentcomplete.nvim"

@@ -10,6 +10,7 @@
       ".tests/deps/luassert/library",
       ".tests/deps/busted/library",
       ".tests/deps/luacov/src",
+      ".tests/deps/aerial.nvim",
       ".tests/deps/agentcomplete.nvim",
       ".tests/deps/blink.cmp",
       ".tests/deps/blink.lib",

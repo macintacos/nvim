@@ -99,6 +99,7 @@ require("mini.sessions").setup({
     pre = {
       write = function()
         require("helpers.windows").close_all_floating_wins()
+        require("helpers.windows").close_outlines()
         wipe_excluded_bufs()
       end,
     },

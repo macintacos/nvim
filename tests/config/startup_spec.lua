@@ -397,6 +397,61 @@ vim.defer_fn(function()
 end, 1500)
 ]]
 
+-- Toggles the symbol outline twice from the left of two splits, reporting the filetype
+-- of each window from left to right after each press.
+local outline_probe = [[
+vim.defer_fn(function()
+  vim.cmd("vsplit | wincmd h")
+  local code = vim.api.nvim_get_current_win()
+  local function columns()
+    return vim.tbl_map(function(leaf)
+      return vim.bo[vim.api.nvim_win_get_buf(leaf[2])].filetype
+    end, vim.fn.winlayout()[2])
+  end
+
+  vim.api.nvim_input("<Space>jo")
+  vim.defer_fn(function()
+    local report = { opened = columns(), focus_kept = vim.api.nvim_get_current_win() == code }
+    vim.api.nvim_input("<Space>jo")
+    vim.defer_fn(function()
+      report.closed = columns()
+      vim.fn.writefile({ vim.json.encode({ value = report }) }, %q)
+      vim.cmd("qa!")
+    end, 300)
+  end, 300)
+end, 1500)
+]]
+
+---A collector that opens the symbol outline in two tabs, writes a session to `sessions`
+---as quitting does, and reports how many windows reading it back leaves in each tab.
+---@param sessions string
+---@return string
+local function outline_session_probe(sessions)
+  return ([[
+vim.defer_fn(function()
+  MiniSessions.config.directory = %q
+  -- Outside the temp directories, whose buffers never reach a session.
+  vim.cmd.edit(%q)
+  vim.cmd("AerialToggle!")
+  vim.cmd("tab split")
+  vim.cmd("AerialToggle!")
+  local function count()
+    return vim.tbl_map(function(tab)
+      return #vim.tbl_filter(function(win)
+        return vim.api.nvim_win_get_config(win).relative == ""
+      end, vim.api.nvim_tabpage_list_wins(tab))
+    end, vim.api.nvim_list_tabpages())
+  end
+  local report = { opened = count() }
+  MiniSessions.write("outline", { verbose = false })
+  MiniSessions.read("outline", { force = true, verbose = false })
+  report.restored = count()
+  vim.fn.writefile({ vim.json.encode({ value = report }) }, %%q)
+  vim.cmd("qa!")
+end, 1500)
+]]):format(sessions, root .. "/init.lua")
+end
+
 describe("startup", function()
   ---@type string
   local dir
@@ -547,6 +602,19 @@ describe("startup", function()
 
       assert.same({ shown = { "-- c" }, left = 0 }, seen.value)
     end)
+  end)
+
+  it("toggles the symbol outline at the right edge, leaving the cursor in the code", function()
+    local seen = boot(dir, outline_probe)
+
+    assert.same({ opened = { "lua", "lua", "aerial" }, focus_kept = true, closed = { "lua", "lua" } }, seen.value)
+  end)
+
+  it("leaves the symbol outline out of a session, which would restore it empty", function()
+    vim.fn.mkdir(dir .. "/sessions")
+    local seen = boot(dir, outline_session_probe(dir .. "/sessions"))
+
+    assert.same({ opened = { 2, 2 }, restored = { 1, 1 } }, seen.value)
   end)
 
   it("keeps dap-view's panel open through :only", function()
