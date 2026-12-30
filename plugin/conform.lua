@@ -63,6 +63,12 @@ vim.api.nvim_create_autocmd("BufWritePre", {
         if vim.bo[bufnr].filetype == "svelte" then
           return nil
         end
+        -- Swift formats on demand only (<leader>f=): sourcekit-lsp runs
+        -- swift-format, which would rewrite a project that uses SwiftFormat or no
+        -- formatter.
+        if vim.bo[bufnr].filetype == "swift" then
+          return nil
+        end
         return { timeout_ms = 3000, lsp_format = "fallback" }
       end,
     })

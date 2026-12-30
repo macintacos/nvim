@@ -151,6 +151,10 @@ vim.lsp.config("mq", {
   root_markers = { ".git" },
 })
 
+-- lspconfig's default also claims C, C++ and Objective-C buffers; this config
+-- wants it for Swift only.
+vim.lsp.config("sourcekit", { filetypes = { "swift" } })
+
 vim.lsp.enable({
   "bashls",
   "css_variables",
@@ -165,6 +169,9 @@ vim.lsp.enable({
   -- is absent from ensure_installed below. Uses nvim-lspconfig's shipped config
   -- and auto-discovers .rumdl.toml.
   "rumdl",
+  -- sourcekit: binary comes with Xcode, not Mason. Xcode projects, unlike
+  -- Swift packages, need a buildServer.json written by Homebrew's xcode-build-server.
+  "sourcekit",
   "svelte",
   "tailwindcss",
   "taplo",
