@@ -22,7 +22,7 @@ local langs = {
   "groovy",         "pkl",              "xml",
   "html",           "printf",           "yaml",
   "kdl",            "proto",
-  "css",            "svelte",
+  "css",            "svelte",           "swift",
 }
 -- stylua: ignore end
 
